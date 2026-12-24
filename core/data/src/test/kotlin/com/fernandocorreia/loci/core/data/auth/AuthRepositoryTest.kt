@@ -15,10 +15,13 @@ import com.fernandocorreia.loci.core.domain.ApiError
 import com.fernandocorreia.loci.core.domain.ApiResult
 import com.fernandocorreia.loci.core.session.SessionPhase
 import com.fernandocorreia.loci.core.session.Sessions
+import com.fernandocorreia.loci.core.storage.PendingInvite
 import com.fernandocorreia.loci.core.storage.StoredSession
+import com.fernandocorreia.proto.loci.auth.ConfirmEmailChangeRequest
 import com.fernandocorreia.proto.loci.auth.ForgotPasswordRequest
 import com.fernandocorreia.proto.loci.auth.LoginRequest
 import com.fernandocorreia.proto.loci.auth.RegisterRequest
+import com.fernandocorreia.proto.loci.auth.ResetPasswordRequest
 import com.fernandocorreia.proto.loci.auth.VerifyMFARequest
 import com.fernandocorreia.proto.loci.auth.loginResponse
 import com.fernandocorreia.proto.loci.common.response
@@ -32,7 +35,8 @@ import org.junit.jupiter.api.Test
 class AuthRepositoryTest {
     private val client = FakeClient()
     private val sessions = FakeSessions()
-    private val repository = ConnectAuthRepository(client, sessions)
+    private val invite = FakeInvite()
+    private val repository = ConnectAuthRepository(client, sessions, invite)
     private val login = loginResponse {
         accessToken = "a"
         refreshToken = "r"
@@ -121,6 +125,61 @@ class AuthRepositoryTest {
         client.replies["ForgotPassword"] = response {}
         assertEquals(ApiResult.Ok(Unit), repository.forgotPassword(" a@b.co "))
         assertEquals("a@b.co", (client.sent.single() as ForgotPasswordRequest).email)
+    }
+
+    @Test
+    fun signUpSendsTheInviteOnceEvenIfSigningInFails() = runTest {
+        invite.remember("inv1")
+        client.replies["Register"] = response {}
+        client.replies["Login"] = ConnectException(Code.UNAVAILABLE)
+        repository.signUp("a@b.co", "ana", "pw")
+        assertEquals("inv1", (client.sent.first() as RegisterRequest).inviteCode)
+        assertEquals(null, invite.code())
+    }
+
+    @Test
+    fun aRefusedSignUpKeepsTheInvite() = runTest {
+        invite.remember("inv1")
+        client.replies["Register"] = ConnectException(Code.ALREADY_EXISTS, "taken")
+        repository.signUp("a@b.co", "ana", "pw")
+        assertEquals("inv1", invite.code())
+    }
+
+    @Test
+    fun signingInDropsTheInviteAndAWrongPasswordDoesNot() = runTest {
+        invite.remember("inv1")
+        client.replies["Login"] = ConnectException(Code.UNAUTHENTICATED)
+        repository.signIn("a@b.co", "x")
+        assertEquals("inv1", invite.code())
+        client.replies["Login"] = login
+        repository.signIn("a@b.co", "x")
+        assertEquals(null, invite.code())
+    }
+
+    @Test
+    fun theEmailLinksSendTheirToken() = runTest {
+        client.replies["ResetPassword"] = response {}
+        client.replies["ConfirmEmailChange"] = response {}
+        assertEquals(ApiResult.Ok(Unit), repository.resetPassword(" t1 ", " new password "))
+        assertEquals(ApiResult.Ok(Unit), repository.confirmEmailChange(" t2 "))
+        val reset = client.sent.first() as ResetPasswordRequest
+        assertEquals("t1", reset.token)
+        assertEquals(" new password ", reset.newPassword)
+        assertEquals("t2", (client.sent.last() as ConfirmEmailChangeRequest).token)
+    }
+
+    private class FakeInvite : PendingInvite {
+        private var kept: String? = null
+
+        override suspend fun remember(code: String) {
+            kept = code
+        }
+
+        override suspend fun code(): String? = kept
+
+        override suspend fun clear() {
+            kept = null
+        }
     }
 
     private class FakeSessions : Sessions {

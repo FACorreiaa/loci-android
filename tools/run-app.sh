@@ -10,6 +10,10 @@ app=com.fernandocorreia.loci.minified
 root=${0:A:h}/..
 out=$(mktemp -d)
 d() { "$ANDROID_HOME/platform-tools/adb" -s "emulator-$port" "$@"; }
+if "$ANDROID_HOME/platform-tools/adb" devices | grep -q "emulator-$port"; then
+    echo "port $port already has an emulator, and this script would shut it down"
+    exit 1
+fi
 
 (cd "$root" && ./gradlew :app:assembleMinified --console=plain -q)
 apk=$root/app/build/outputs/apk/minified/app-minified.apk

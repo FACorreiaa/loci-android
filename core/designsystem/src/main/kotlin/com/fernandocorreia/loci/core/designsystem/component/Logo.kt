@@ -12,6 +12,17 @@ import com.fernandocorreia.loci.core.designsystem.R
 import com.fernandocorreia.loci.core.designsystem.theme.LociColors
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 
+/** The mark, the wordmark and "Explore your way" under it: the name of the app on the sign-in screen. */
+@Composable
+public fun Lockup(modifier: Modifier = Modifier, height: Dp = 88.dp) {
+    val dark = LociTheme.colors == LociColors.Dark
+    Image(
+        painter = painterResource(if (dark) R.drawable.loci_lockup_on_dark else R.drawable.loci_lockup_on_light),
+        contentDescription = stringResource(R.string.brand_lockup),
+        modifier = modifier.height(height),
+    )
+}
+
 /** The mark and the wordmark, in the letters that read on the current theme. */
 @Composable
 public fun Logo(modifier: Modifier = Modifier, height: Dp = 40.dp) {

@@ -39,6 +39,7 @@ appId: com.fernandocorreia.loci.minified
     visible: ".*(credentials|password).*"
     timeout: 30000
 - takeScreenshot: 2-wrong-password
+- hideKeyboard
 - tapOn: "Show password"
 - assertVisible: "Wrong-${PASSWORD}"
 - tapOn: "Password"

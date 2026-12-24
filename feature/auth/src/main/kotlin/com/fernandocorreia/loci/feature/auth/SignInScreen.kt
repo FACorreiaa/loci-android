@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -92,8 +91,9 @@ internal fun SignInContent(
 ) {
     Surface(modifier.fillMaxSize(), color = LociTheme.colors.background) {
         Box(
-            // The keyboard outside the scroll: inside it, the field being typed in counts as visible underneath.
-            Modifier.imePadding().verticalScroll(rememberScrollState()).safeDrawingPadding(),
+            // Outside the scroll: inside it, a field under the keyboard counts as visible, and the form slides under
+            // the clock.
+            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(

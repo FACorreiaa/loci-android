@@ -14,11 +14,23 @@ git -C ../loci-ios log --oneline 8584b9a8..origin/main -- loci/loci/Features
 
 | iOS folder | Capabilities | Android module | Status |
 |---|---|---|---|
-| Auth | Email sign-in and sign-up; Google; Apple; MFA code; forgot and reset password; confirm email change; session end | `auth` | todo |
+| Auth: `LoginScreen`, `SignInView`, `SignUpView`, `MFACodeSheet` | Email sign-in and sign-up; MFA code; session kept and ended | `auth`, `core:session` | done |
+| Auth: `ForgotPasswordSheet` | Ask for a reset link | `auth` | done |
+| Auth: `ResetPasswordView` | The pages those links open; the invite code kept for sign-up | `auth` | todo (1B) |
+| Auth: Google and Apple | Both buttons and the "or" line | `auth` | todo (1F) |
 | Onboarding | First-run setup, offered once to new accounts | `auth` | todo |
 | Main | Five tabs: Discover, Calendar, Assistant, Saved, Profile; link destinations; undo and points toasts | `app` | todo |
 | Settings | Account profile; units and locale; security, MFA, devices; data export and delete; travel profiles; interests; tags; taste; memory; MCP keys; model key; Telegram; outbound servers; notification settings | `settings` | todo |
 | Profile | You hub, plan chip, links to every section | `settings` | todo |
+
+Where sign-in differs from iOS on purpose:
+
+- A stored session opens the app at once. iOS waits for a token refresh first, so it stalls on a bad network. A refused refresh still signs out.
+- A token refresh that ends after sign-out, or after another account signed in, is dropped. iOS writes the old tokens back.
+- The empty password field shows no dots: they look like a password already typed.
+- With no network the message is a sentence of ours, not the system's.
+
+Analytics events not sent yet, because analytics is not built: `signup_completed`, `password_reset`.
 
 ## Wave 2: Ask and find
 

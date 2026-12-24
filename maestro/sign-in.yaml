@@ -1,0 +1,51 @@
+# Account creation, a relaunch, sign-out, a wrong password and sign-in, on the released code against a real API.
+# The server gives access tokens that are already due for a refresh (see e2e.yml), so sign-out has to refresh first.
+appId: com.fernandocorreia.loci.minified
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Create account"
+    timeout: 60000
+- tapOn: "Create account"
+- tapOn: "Username"
+- inputText: ${USERNAME}
+- pressKey: Enter
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- takeScreenshot: 1-create-account
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Signed in as ${USERNAME}.*"
+    timeout: 30000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Signed in as ${USERNAME}.*"
+    timeout: 30000
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Forgot password.*"
+    timeout: 30000
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: "Wrong-${PASSWORD}"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: ".*(credentials|password).*"
+    timeout: 30000
+- takeScreenshot: 2-wrong-password
+- tapOn: "Show password"
+- assertVisible: "Wrong-${PASSWORD}"
+- tapOn: "Password"
+- eraseText: 60
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Signed in as ${USERNAME}.*"
+    timeout: 30000
+- takeScreenshot: 3-signed-in

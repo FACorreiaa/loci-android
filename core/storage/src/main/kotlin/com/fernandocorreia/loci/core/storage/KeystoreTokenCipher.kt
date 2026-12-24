@@ -2,6 +2,7 @@ package com.fernandocorreia.loci.core.storage
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -13,8 +14,19 @@ import javax.crypto.spec.GCMParameterSpec
 internal class KeystoreTokenCipher : TokenCipher {
     private val keyStore: KeyStore by lazy { KeyStore.getInstance(PROVIDER).apply { load(null) } }
 
-    override fun encrypt(plain: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, existingKey() ?: newKey()) }
+    /**
+     * A key that is there but cannot be used would refuse every sign-in, and what it sealed is about to be replaced.
+     */
+    override fun encrypt(plain: ByteArray): ByteArray =
+        try {
+            seal(plain, existingKey() ?: newKey())
+        } catch (expected: GeneralSecurityException) {
+            keyStore.deleteEntry(ALIAS)
+            seal(plain, newKey())
+        }
+
+    private fun seal(plain: ByteArray, key: SecretKey): ByteArray {
+        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key) }
         return cipher.iv + cipher.doFinal(plain)
     }
 

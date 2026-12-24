@@ -68,7 +68,7 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
         val token = challenge ?: return
         run {
             when (val result = auth.verifyMfa(token, answer)) {
-                is ApiResult.Ok -> current.update { it.copy(asksForCode = false) }
+                is ApiResult.Ok -> finish()
                 is ApiResult.Err -> current.update { it.copy(codeError = result.error.toUiText(R.string.error_code)) }
             }
         }
@@ -97,6 +97,8 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
                 if (step is SignInStep.NeedsCode) {
                     challenge = step.token
                     current.update { it.copy(asksForCode = true, codeError = null) }
+                } else {
+                    finish()
                 }
             }
         }
@@ -112,7 +114,15 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
                 val created = Message(UiText.Resource(R.string.account_created), isError = false)
                 current.value = SignInState(message = created)
             }
+            else -> finish()
         }
+    }
+
+    /** This outlives the screen: what was typed must not be there for whoever signs out. */
+    private fun finish() {
+        challenge = null
+        listOf(fields.username, fields.email, fields.password, fields.confirm).forEach { it.clearText() }
+        current.value = SignInState()
     }
 
     private fun show(error: UiText) = current.update { it.copy(message = Message(error, isError = true)) }

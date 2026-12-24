@@ -1,4 +1,4 @@
-# Account creation, a relaunch, sign-out, a wrong password and sign-in, on the released code against a real API.
+# Account creation, a relaunch, sign-out, a wrong password, sign-in and a second sign-out, on the released code against a real API.
 # The server gives access tokens that are already due for a refresh (see e2e.yml), so sign-out has to refresh first.
 appId: com.fernandocorreia.loci.minified
 ---
@@ -50,3 +50,12 @@ appId: com.fernandocorreia.loci.minified
     visible: "Signed in as ${USERNAME}.*"
     timeout: 30000
 - takeScreenshot: 3-signed-in
+# With no relaunch in between: the form must have forgotten the account. The example address shows only when it is empty.
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "you@example.com"
+    timeout: 30000
+- assertNotVisible: "${EMAIL}"
+- tapOn: "Show password"
+- assertNotVisible: "${PASSWORD}"
+- takeScreenshot: 4-signed-out

@@ -45,8 +45,7 @@ class SignInViewModelTest {
         fill()
         viewModel.submit()
         assertEquals(listOf("sign in ana@example.com secret"), auth.asked)
-        assertFalse(state.isLoading)
-        assertNull(state.message)
+        assertForgotten()
     }
 
     @Test
@@ -98,8 +97,7 @@ class SignInViewModelTest {
         auth.onVerify = { ApiResult.Ok(Unit) }
         viewModel.submitCode(MfaAnswer.Recovery("abcd"))
         assertEquals("verify challenge Recovery(code=abcd)", auth.asked.last())
-        assertFalse(state.asksForCode)
-        assertNull(state.codeError)
+        assertForgotten()
     }
 
     @Test
@@ -130,6 +128,7 @@ class SignInViewModelTest {
         viewModel.fields.confirm.setTextAndPlaceCursorAtEnd("secret")
         viewModel.submit()
         assertEquals(listOf("sign up ana@example.com ana secret"), auth.asked)
+        assertForgotten()
     }
 
     @Test
@@ -151,6 +150,14 @@ class SignInViewModelTest {
         viewModel.submit()
         viewModel.switchMode(isSignUp = true)
         assertEquals(SignInState(isSignUp = true), state)
+    }
+
+    /** The view model outlives the screen, so whoever signs out must not find the last password there. */
+    private fun assertForgotten() {
+        assertEquals(SignInState(), state)
+        with(viewModel.fields) {
+            assertEquals("", listOf(username, email, password, confirm).joinToString("") { it.text })
+        }
     }
 
     private fun fill(password: String = "secret") {

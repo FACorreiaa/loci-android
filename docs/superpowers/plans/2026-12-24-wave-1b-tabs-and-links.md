@@ -20,6 +20,17 @@
 - A link opened signed out waits for sign-in. A session that ends clears the router.
 - iOS's words, in `strings.xml`.
 
+## Decisions
+
+- The shell and its routes live in `:app`: per-tab stacks and view model stores come from Khepri's `NavigationState` and `TabHost`, without its installers. Features give composables with callbacks.
+- Every page opened from a link has its own id, so the same link opened twice is two pages with separate state, as iOS does with `.id(link)`. Never key a page by `toString()`: the email links leave their token out of it.
+- The email pages over sign-in have their own view model store. The one of the activity would hand the second link the first one's password and token.
+- The token of an email link is not written into the saved back stack.
+- An intent is read when there is no saved state, and in `onNewIntent`. The waiting link is in saved state, so it survives the process dying on the sign-in screen.
+- The shell resets when a session ends, not when the app finds no session at launch: a link may already wait.
+- Until Discover and Assistant are built, their placeholder takes `Plan` and result links, so none stays waiting.
+- `PendingInvite` is not a `SessionEndCleaner`: opened as one account, it must survive signing out to sign up as another. It is cleared once any sign-in or sign-up succeeds, even when the sign-in after a sign-up fails.
+
 ## Not in this slice
 
 - Web links open the app by themselves only after 1G (`assetlinks.json`). Until then `loci://` does, and tests send web links by hand.
@@ -35,6 +46,10 @@
 5. Back from a linked page: the tab's own first page, then out of the app.
 
 ## Tasks
+
+### 0. Libraries
+
+- [ ] Navigation 3 and its view model store, at Khepri's versions, through a `deps/` branch.
 
 ### 1. Link rules (`:core:domain`, `link/`)
 
@@ -60,4 +75,4 @@
 ### 5. Prove it
 
 - [ ] Maestro on Android 9 and 16: each tab, a `loci://` link signed out and then signed in, a web link sent by hand, Back.
-- [ ] New libraries through a `deps/` branch. `docs/PARITY.md`, `README.md`.
+- [ ] `docs/PARITY.md`, with a note that provider sign-in (1F) sends the invite code too;, `README.md`.

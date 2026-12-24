@@ -2,7 +2,6 @@ package com.fernandocorreia.loci.core.storage
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
@@ -20,7 +19,8 @@ internal class KeystoreTokenCipher : TokenCipher {
     override fun encrypt(plain: ByteArray): ByteArray =
         try {
             seal(plain, existingKey() ?: newKey())
-        } catch (expected: GeneralSecurityException) {
+        } catch (@Suppress("TooGenericExceptionCaught") expected: Exception) {
+            // The Keystore throws unchecked exceptions too.
             keyStore.deleteEntry(ALIAS)
             seal(plain, newKey())
         }

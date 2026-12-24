@@ -100,7 +100,7 @@ jobs:
           script: |
             adb install artifacts/apk/app-minified.apk
             adb logcat -c
-            maestro test maestro/sign-in.yaml -e USERNAME=ana -e EMAIL=ana@example.com -e PASSWORD="Aa1-$(openssl rand -hex 8)" --test-output-dir out || { adb logcat -d -s AndroidRuntime:E; exit 1; }
+            maestro/run.sh || { adb logcat -d -s AndroidRuntime:E; exit 1; }
       - name: The app refreshed its token and told the server it signed out
         run: |
           grep -E 'RefreshToken|Logout' server.log | tail -5

@@ -4,7 +4,7 @@
 
 **Goal:** signed in, a person sees iOS's five tabs, and every Lugarly link opens the right tab and page. The two email links work signed out too.
 
-**Architecture:** links are parsed by plain Kotlin in `:core:domain`. One `AppRouter` holds the selected tab and the link waiting to open; the tab that owns the link takes it. Each tab keeps its own back stack. Pages that belong to later waves show iOS's "Coming in the next update."
+**Architecture:** links are parsed by plain Kotlin in `:core:domain`. `MainViewModel` holds the link waiting to open; `ShellState` holds the selected tab and each tab's own back stack, and puts the link's page on the stack of the tab that owns it. Pages that belong to later waves show iOS's "Coming in the next update."
 
 **Tech stack:** Navigation 3, Compose, Hilt, DataStore.
 
@@ -17,7 +17,7 @@
 - Web hosts: `lociai.fyi`, `www.lociai.fyi`, `lugarly.com`, `www.lugarly.com`. The API hosts `api.lociai.fyi` and `api.lugarly.com` only for `/share/<code>`.
 - `loci://oauth2redirect/…` belongs to sign-in (1F) and is never a page.
 - An invite code is kept 30 days, at most 64 characters, sent with the next sign-up, and cleared after any sign-in.
-- A link opened signed out waits for sign-in. A session that ends clears the router.
+- A link opened signed out waits for sign-in. A session that ends drops the waiting link and every tab's pages.
 - iOS's words, in `strings.xml`.
 
 ## Decisions
@@ -58,7 +58,7 @@
 
 ### 2. Router and invite code
 
-- [ ] `AppRouter`: `selectedTab`, `pendingSession`, `pendingLink`, `takeLink(tab)`; port `routesToTheOwningTab` and `openURLPrefersSessionLinks`; clears when a session ends.
+- [ ] `ShellState.open(link)` and `MainViewModel.open(text)`, in place of iOS's `AppRouter`; port `routesToTheOwningTab` and `openURLPrefersSessionLinks`; the waiting link goes when a session ends.
 - [ ] `PendingInvite`, one DataStore, with the injected `Clock`; port its three tests. Sign-up sends it, any sign-in clears it.
 
 ### 3. Shell (`:app`)
@@ -75,4 +75,4 @@
 ### 5. Prove it
 
 - [ ] Maestro on Android 9 and 16: each tab, a `loci://` link signed out and then signed in, a web link sent by hand, Back.
-- [ ] `docs/PARITY.md`, with a note that provider sign-in (1F) sends the invite code too;, `README.md`.
+- [ ] `docs/PARITY.md`, with a note that provider sign-in (1F) sends the invite code too, and `README.md`.

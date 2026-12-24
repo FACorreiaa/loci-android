@@ -33,7 +33,8 @@ appId: com.fernandocorreia.loci.minified
 - tapOn: "Email"
 - inputText: ${EMAIL}
 - pressKey: Enter
-# Eight narrow letters, the shortest the server reads: the tap below lands after them, so the erase takes them all.
+# Eight narrow letters, the shortest the server reads. Tapping them below lands after the last, where the erase starts;
+# tapping the label would land before the first.
 - inputText: "iiiiiiii"
 - pressKey: Enter
 - extendedWaitUntil:
@@ -43,7 +44,7 @@ appId: com.fernandocorreia.loci.minified
 - hideKeyboard
 - tapOn: "Show password"
 - assertVisible: "iiiiiiii"
-- tapOn: "Password"
+- tapOn: "iiiiiiii"
 - eraseText: 20
 - inputText: ${PASSWORD}
 - assertVisible: "${PASSWORD}"

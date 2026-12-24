@@ -17,6 +17,7 @@ internal class FakeAuth : AuthRepository {
     var onSignUp: suspend () -> ApiResult<SignUpResult> = { ApiResult.Ok(SignUpResult.SignedIn) }
     var onVerify: suspend () -> ApiResult<Unit> = { ApiResult.Ok(Unit) }
     var onForgot: suspend () -> ApiResult<Unit> = { ApiResult.Ok(Unit) }
+    var onEmailLink: suspend () -> ApiResult<Unit> = { ApiResult.Ok(Unit) }
 
     override suspend fun signIn(email: String, password: String): ApiResult<SignInStep> {
         asked += "sign in $email $password"
@@ -36,5 +37,15 @@ internal class FakeAuth : AuthRepository {
     override suspend fun forgotPassword(email: String): ApiResult<Unit> {
         asked += "forgot $email"
         return onForgot()
+    }
+
+    override suspend fun resetPassword(token: String, newPassword: String): ApiResult<Unit> {
+        asked += "reset $token $newPassword"
+        return onEmailLink()
+    }
+
+    override suspend fun confirmEmailChange(token: String): ApiResult<Unit> {
+        asked += "confirm $token"
+        return onEmailLink()
     }
 }

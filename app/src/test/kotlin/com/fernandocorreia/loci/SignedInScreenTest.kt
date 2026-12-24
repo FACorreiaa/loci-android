@@ -13,23 +13,23 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, qualifiers = "w360dp-h800dp-xhdpi")
-class StartScreenTest {
+class SignedInScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun start() {
+    fun signedIn() {
         val harness = ScreenshotHarness(compose)
-        harness.show { StartScreen() }
-        harness.capture("start_light")
+        harness.show { SignedInScreen("ana", onSignOut = {}) }
+        harness.capture("signed_in_light")
         harness.dark = true
-        harness.capture("start_dark")
+        harness.capture("signed_in_dark")
     }
 
     @Test
     @Config(qualifiers = "w840dp-h900dp-xhdpi")
     fun tablet() {
         val harness = ScreenshotHarness(compose)
-        harness.show { StartScreen() }
-        harness.capture("start_tablet")
+        harness.show { SignedInScreen("ana", onSignOut = {}) }
+        harness.capture("signed_in_tablet")
     }
 }

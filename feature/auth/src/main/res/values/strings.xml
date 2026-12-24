@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">Plan a trip in one sentence, walk it stop by stop.</string>
+    <string name="sign_in">Sign in</string>
+    <string name="create_account">Create account</string>
+    <string name="username">Username</string>
+    <string name="username_hint">traveler</string>
+    <string name="email">Email</string>
+    <string name="email_hint">you@example.com</string>
+    <string name="password">Password</string>
+    <string name="password_new_hint">At least 8 characters</string>
+    <string name="password_confirm">Confirm password</string>
+    <string name="password_confirm_hint">Repeat your password</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+
+    <string name="error_sign_in_empty">Please enter both email and password.</string>
+    <string name="error_sign_up_empty">Please fill out all fields.</string>
+    <string name="error_passwords_differ">Passwords do not match.</string>
+    <string name="error_sign_in">Authentication failed.</string>
+    <string name="error_sign_up">Registration failed.</string>
+    <string name="error_code">That code did not work.</string>
+    <string name="error_reset">Password reset failed.</string>
+    <string name="error_offline">Lugarly can\'t be reached. Check your connection and try again.</string>
+    <string name="account_created">Account created. Sign in to continue.</string>
+
+    <string name="mfa_title">Two-Factor Authentication</string>
+    <string name="mfa_message">Enter the verification code from your authenticator app to complete sign in.</string>
+    <string name="mfa_code">6-Digit Code</string>
+    <string name="mfa_code_hint">123456</string>
+    <string name="mfa_recovery">Recovery Code</string>
+    <string name="mfa_recovery_hint">Enter backup recovery code</string>
+    <string name="mfa_use_recovery">Use a backup recovery code</string>
+    <string name="mfa_use_code">Use Authenticator Code instead</string>
+    <string name="mfa_verify">Verify</string>
+
+    <string name="reset_title">Reset Password</string>
+    <string name="reset_message">Enter your email address and we will send you instructions to reset your password.</string>
+    <string name="reset_send">Send Reset Link</string>
+    <string name="reset_sent">Check your email for instructions to reset your password.</string>
+</resources>

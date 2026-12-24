@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,8 +15,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernandocorreia.loci.core.designsystem.component.EmptyState
+import com.fernandocorreia.loci.core.designsystem.component.LociButton
+import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
 import com.fernandocorreia.loci.core.designsystem.component.LociCard
+import com.fernandocorreia.loci.core.designsystem.component.LociPasswordField
+import com.fernandocorreia.loci.core.designsystem.component.LociTextField
+import com.fernandocorreia.loci.core.designsystem.component.Lockup
 import com.fernandocorreia.loci.core.designsystem.component.Logo
+import com.fernandocorreia.loci.core.designsystem.component.MessageBanner
+import com.fernandocorreia.loci.core.designsystem.component.SegmentedTabs
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 import com.fernandocorreia.loci.core.screenshot.ScreenshotHarness
 import org.junit.Rule
@@ -65,6 +73,22 @@ class ComponentScreenshotTest {
             }
             Button(onClick = {}) { Text("Plan it") }
         }
+
+    @Test
+    fun form() =
+        captureAll("form") {
+            SegmentedTabs(listOf("Sign in", "Create account"), selected = 1, onSelect = {})
+            MessageBanner("That code is not valid.", isError = true)
+            MessageBanner("Account created.", isError = false)
+            LociTextField(TextFieldState(), "Email", R.drawable.ic_mail, placeholder = "you@example.com")
+            LociPasswordField(TextFieldState("secret"), "Password")
+            LociButton("Sign in", onClick = {})
+            LociButton("Sign in", onClick = {}, isLoading = true)
+            LociButton("Verify", onClick = {}, enabled = false)
+            LociButton("Sign out", onClick = {}, style = LociButtonStyle.Secondary)
+        }
+
+    @Test fun lockup() = captureAll("lockup") { Lockup() }
 
     @Test
     fun emptyState() =

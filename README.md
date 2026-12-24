@@ -6,7 +6,7 @@ Native Kotlin and Jetpack Compose, one to one with the iOS app (`loci-ios`), on 
 - What is done: [docs/PARITY.md](docs/PARITY.md)
 - Spike results: [docs/spikes](docs/spikes)
 
-**State:** Wave 0. The build, the theme and an empty app are in place; the map, walk, sign-in and visit spikes are not done.
+**State:** Wave 1. Signing in with email works; behind it is a stand-in for the five tabs. The map, walk, Google/Apple sign-in and visit spikes are not done.
 
 ## Build
 
@@ -20,6 +20,22 @@ tools/run-app.sh loci37                 # the release code on a headless emulato
 ```
 
 `:app:assembleRelease` is unsigned unless `secrets.properties` (ignored by git) names the upload key: `UPLOAD_KEYSTORE`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`.
+
+### Against a server on this computer
+
+```sh
+./gradlew :app:assembleMinified -Ploci.api=http://10.0.2.2:8000   # 10.0.2.2 is this computer, seen from the emulator
+```
+
+Works for `debug` and `minified`. A `release` build always uses production.
+
+### End to end
+
+Push to a branch named `e2e/<anything>`, or start the "End to end" workflow by hand: it builds the API from `loci-connect-api`, starts it on an empty database and runs `maestro/` against the released code on Android 9 and 16. Screenshots and the API's log are in its artifacts. No account is made on production.
+
+## Dependencies
+
+Every file the build downloads must match a checksum in `gradle/verification-metadata.xml`, and `app/gradle.lockfile` lists what ships. After changing a version, push the change to a branch named `deps/<anything>`: the "Update dependencies" workflow records both and writes `docs/DEPENDENCIES.md` (known vulnerabilities, licences). Download its `dependencies` artifact, copy the files over the ones here, read the diff and commit. `tools/update-dependencies.sh` does the same on this computer, slowly.
 
 ## API types
 

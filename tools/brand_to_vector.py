@@ -27,6 +27,8 @@ OUTPUTS = {
     DESIGN + "loci_mark.xml": ("mark.svg", 48, 0, None),
     DESIGN + "loci_logo_on_dark.xml": ("logo-on-dark.svg", 40, 0, None),
     DESIGN + "loci_logo_on_light.xml": ("logo-on-light.svg", 40, 0, None),
+    DESIGN + "loci_lockup_on_dark.xml": ("lockup-on-dark.svg", 88, 0, None),
+    DESIGN + "loci_lockup_on_light.xml": ("lockup-on-light.svg", 88, 0, None),
     APP + "ic_launcher_foreground.xml": ("icon-maskable.svg", 108, ICON_MARGIN, None),
     APP + "ic_launcher_monochrome.xml": ("mark-mono.svg", 108, ICON_MARGIN, ICON_PLACE),
 }

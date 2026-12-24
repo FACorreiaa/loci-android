@@ -1,0 +1,65 @@
+# Account creation, a relaunch, sign-out, a wrong password, sign-in and a second sign-out, on the released code against a real API.
+# The server gives access tokens that are already due for a refresh (see e2e.yml), so sign-out has to refresh first.
+appId: com.fernandocorreia.loci.minified
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Create account"
+    timeout: 60000
+- tapOn: "Create account"
+- tapOn: "Username"
+- inputText: ${USERNAME}
+- pressKey: Enter
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- takeScreenshot: 1-create-account
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Signed in as ${USERNAME}.*"
+    timeout: 30000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Signed in as ${USERNAME}.*"
+    timeout: 30000
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "you@example.com"
+    timeout: 30000
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- pressKey: Enter
+# Eight narrow letters, the shortest the server reads. Tapping them below lands after the last, where the erase starts;
+# tapping the label would land before the first.
+- inputText: "iiiiiiii"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: ".*credentials.*"
+    timeout: 30000
+- takeScreenshot: 2-wrong-password
+- hideKeyboard
+- tapOn: "Show password"
+- assertVisible: "iiiiiiii"
+- tapOn: "iiiiiiii"
+- eraseText: 20
+- inputText: ${PASSWORD}
+- assertVisible: "${PASSWORD}"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Signed in as ${USERNAME}.*"
+    timeout: 30000
+- takeScreenshot: 3-signed-in
+# With no relaunch in between: the form must have forgotten the account. The example address shows only when it is empty.
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "you@example.com"
+    timeout: 30000
+- assertNotVisible: "${EMAIL}"
+- tapOn: "Show password"
+- assertVisible: "Hide password"
+- assertNotVisible: "${PASSWORD}"
+- takeScreenshot: 4-signed-out

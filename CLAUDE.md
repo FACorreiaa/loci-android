@@ -22,6 +22,12 @@ Read `docs/PLAN.md` first. iOS is the spec: read it at `git -C ../loci-ios show 
 - Rules ported from iOS go in `:core:domain`, plain Kotlin.
 - `:core:proto` uses none of the convention plugins, because `spikes/` builds it too.
 
+## Session
+
+- Read the signed-in account from `Sessions.phase`. Only `:core:session` touches tokens.
+- Inject `ProtocolClientInterface` for calls that need the session, and `@Bare ProtocolClientInterface` for the public ones (sign-in, reset): on those `UNAUTHENTICATED` means a wrong password, not a dead session.
+- Turn a reply into a result with `toResult()`, and show `serverMessage` before a sentence of ours.
+
 ## Code
 
 - ktfmt at 120 columns, detekt with zero issues and no baseline, lint warnings are errors.
@@ -30,8 +36,9 @@ Read `docs/PLAN.md` first. iOS is the spec: read it at `git -C ../loci-ios show 
 - State in a `@Singleton` implements `SessionEndCleaner`, so nothing of an account survives it.
 - Colours, type and motion come from `LociTheme`; the values are iOS's, through `loci-client/docs/NATIVE_DESIGN.md`. Bright coral (`accent`) is never text.
 - Every screen has screenshots light, dark, at font scale 2 and on a tablet. Draw them with `ScreenshotHarness`, one `show` per test.
+- Icons are Material Symbols Rounded, from Google's `material-design-icons`, without their `android:tint` line.
 - Brand drawables are written by `tools/brand_to_vector.py`. Never edit them.
-- Versions live only in `gradle/libs.versions.toml`.
+- Versions live only in `gradle/libs.versions.toml`. Changing one also needs new checksums and a new lockfile: see Dependencies in `README.md`.
 - After changing a detekt rule, build once in a new Gradle process: detekt keeps the old rules loaded in the running one. That process may be shared with another project on this Mac, so check before stopping it.
 
 ## Protos

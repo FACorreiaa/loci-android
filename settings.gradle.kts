@@ -21,6 +21,10 @@ include(":app")
 
 include(":core:proto", ":core:designsystem", ":core:screenshot")
 
+include(":core:domain", ":core:storage", ":core:network", ":core:session", ":core:data")
+
+include(":feature:auth")
+
 include(":detekt-rules")
 
 project(":detekt-rules").projectDir = file("build-logic/detekt-rules")

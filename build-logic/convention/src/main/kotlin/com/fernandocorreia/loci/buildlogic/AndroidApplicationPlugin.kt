@@ -15,6 +15,10 @@ class AndroidApplicationPlugin : Plugin<Project> {
                 lint { configureLint(target) }
                 defaultConfig.targetSdk = TARGET_SDK
             }
+            // app/gradle.lockfile lists what ships. gradle/verification-metadata.xml covers everything the build uses.
+            configurations
+                .named { it == "releaseRuntimeClasspath" }
+                .configureEach { resolutionStrategy.activateDependencyLocking() }
             configureKotlin()
             limitTestTime()
         }

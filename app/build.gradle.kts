@@ -24,6 +24,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+    buildFeatures { buildConfig = true }
     // English only, as on iOS: leaves out the libraries' other languages.
     androidResources { localeFilters += "en" }
     // Without the upload key the release build is unsigned, which is enough to check it.
@@ -37,8 +38,15 @@ android {
             }
         }
     buildTypes {
-        debug { applicationIdSuffix = ".debug" }
+        val api = "https://api.lociai.fyi"
+        // Another server for a build that is never uploaded: -Ploci.api=http://10.0.2.2:8000
+        val testApi = providers.gradleProperty("loci.api").getOrElse(api)
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "API_URL", "\"$testApi\"")
+        }
         release {
+            buildConfigField("String", "API_URL", "\"$api\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -49,6 +57,7 @@ android {
         create("minified") {
             initWith(getByName("release"))
             applicationIdSuffix = ".minified"
+            buildConfigField("String", "API_URL", "\"$testApi\"")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
@@ -61,7 +70,13 @@ androidComponents {
 }
 
 dependencies {
+    implementation(project(":core:data"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:network"))
+    implementation(project(":core:session"))
+    implementation(project(":feature:auth"))
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.activity.compose)
     testImplementation(project(":core:screenshot"))
 }

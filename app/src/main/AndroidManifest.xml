@@ -23,6 +23,35 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Every page a link opens, and not oauth2redirect, which belongs to sign-in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="loci" />
+                <data android:host="itinerary" />
+                <data android:host="hotels" />
+                <data android:host="restaurants" />
+                <data android:host="activities" />
+                <data android:host="lists" />
+                <data android:host="packs" />
+                <data android:host="trips" />
+                <data android:host="recents" />
+                <data android:host="contribute" />
+                <data android:host="t" />
+                <data android:host="invite" />
+                <data android:host="j" />
+                <data android:host="auth" />
+                <data android:host="share" />
+                <data android:host="u" />
+                <data android:host="friends" />
+                <data android:host="achievements" />
+                <data android:host="profile" />
+                <data android:host="recap" />
+                <data android:host="r" />
+                <data android:host="plan" />
+                <data android:host="nearby" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

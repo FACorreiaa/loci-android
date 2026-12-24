@@ -1,7 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Lugarly</string>
-    <string name="start_title">Explore your way</string>
-    <string name="start_message">Signed in as %1$s. Lugarly for Android is being built.</string>
+    <string name="tab_discover">Discover</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_assistant">Assistant</string>
+    <string name="tab_saved">Saved</string>
+    <string name="tab_profile">Profile</string>
+    <string name="back">Back</string>
     <string name="sign_out">Sign out</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="coming_soon">Coming in the next update.</string>
+
+    <string name="page_results">Results</string>
+    <string name="page_list">List</string>
+    <string name="page_pack">City Pack</string>
+    <string name="page_trip">Trip</string>
+    <string name="page_invite">Invite</string>
+    <string name="page_shared">Shared with you</string>
+    <string name="page_friends">Friends</string>
+    <string name="page_recap">Recap</string>
+    <string name="page_recents">Recents</string>
+    <string name="page_contribute">Contribute</string>
+    <string name="page_leaderboard">Leaderboard</string>
+    <string name="page_progress">Your progress</string>
+    <string name="page_achievements">Achievements</string>
+    <string name="page_nearby">Near me</string>
 </resources>

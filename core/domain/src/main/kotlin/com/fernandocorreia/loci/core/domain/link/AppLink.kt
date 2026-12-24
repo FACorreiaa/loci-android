@@ -1,5 +1,8 @@
 package com.fernandocorreia.loci.core.domain.link
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 public enum class AppTab {
     Discover,
     Calendar,
@@ -9,21 +12,24 @@ public enum class AppTab {
 }
 
 /** Why a trip brief offers to fix today: the only two values the server sends. */
+@Serializable
 public enum class FixLinkReason(internal val value: String) {
     Rain("rain"),
     Closed("closed"),
 }
 
 /** A page to open from a link, in the tab that owns it. Parsed after [SessionLink], so a result keeps its meaning. */
+@Serializable
 public sealed interface AppLink {
-    public data class PlaceList(val id: String) : AppLink
+    @Serializable public data class PlaceList(val id: String) : AppLink
 
-    public data class Pack(val slug: String) : AppLink
+    @Serializable public data class Pack(val slug: String) : AppLink
 
     /**
      * [swapStopId] opens the swap picker on a closed stop; [fix] opens today with that Fix my day choice made. A link
      * never sends a fix by itself.
      */
+    @Serializable
     public data class Trip(
         val id: String,
         val swapStopId: String? = null,
@@ -32,53 +38,55 @@ public sealed interface AppLink {
     ) : AppLink
 
     /** A trip on one of its days, for a walk brought back. The app's own: no URL is one. */
-    public data class TripDay(val id: String, val dayId: String) : AppLink
+    @Serializable public data class TripDay(val id: String, val dayId: String) : AppLink
 
-    public data object Recents : AppLink
+    @Serializable public data object Recents : AppLink
 
-    public data object Contribute : AppLink
+    @Serializable public data object Contribute : AppLink
 
-    public data class SharedTrip(val code: String) : AppLink
+    @Serializable public data class SharedTrip(val code: String) : AppLink
 
-    public data class Invite(val code: String) : AppLink
+    @Serializable public data class Invite(val code: String) : AppLink
 
     /** An invite onto someone's trip, to plan it with them. */
-    public data class TripInvite(val code: String) : AppLink
+    @Serializable public data class TripInvite(val code: String) : AppLink
 
-    public data class User(val username: String) : AppLink
+    @Serializable public data class User(val username: String) : AppLink
 
-    public data object Friends : AppLink
+    @Serializable public data object Friends : AppLink
 
-    public data object FollowRequests : AppLink
+    @Serializable public data object FollowRequests : AppLink
 
-    public data class FriendTrip(val id: String) : AppLink
+    @Serializable public data class FriendTrip(val id: String) : AppLink
 
-    public data object Leaderboard : AppLink
+    @Serializable public data object Leaderboard : AppLink
 
-    public data object Progress : AppLink
+    @Serializable public data object Progress : AppLink
 
-    public data object Achievements : AppLink
+    @Serializable public data object Achievements : AppLink
 
+    @Serializable
     public data class ResetPassword(val token: String) : AppLink {
         override fun toString(): String = "ResetPassword"
     }
 
+    @Serializable
     public data class ConfirmEmail(val token: String) : AppLink {
         override fun toString(): String = "ConfirmEmail"
     }
 
-    public data class Shared(val code: String) : AppLink
+    @Serializable public data class Shared(val code: String) : AppLink
 
-    public data class TripRecap(val tripId: String) : AppLink
+    @Serializable public data class TripRecap(val tripId: String) : AppLink
 
-    public data class YearRecap(val year: Int) : AppLink
+    @Serializable public data class YearRecap(val year: Int) : AppLink
 
-    public data class SharedRecap(val code: String) : AppLink
+    @Serializable public data class SharedRecap(val code: String) : AppLink
 
     /** `loci://plan?q=…`: Discover's composer, filled in. */
-    public data class Plan(val prompt: String) : AppLink
+    @Serializable public data class Plan(val prompt: String) : AppLink
 
-    public data object Nearby : AppLink
+    @Serializable public data object Nearby : AppLink
 
     /** Opens without a session: the two email links. */
     public val isAuthEdge: Boolean

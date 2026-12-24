@@ -1,6 +1,9 @@
 package com.fernandocorreia.loci.core.domain.link
 
+import kotlinx.serialization.Serializable
+
 /** The result screens a search lands on. [route] is the web's (`streaming-service.ts`, `getDomainRoute`). */
+@Serializable
 public enum class SearchDestination(public val route: String) {
     Itinerary("itinerary"),
     Hotels("hotels"),
@@ -27,6 +30,7 @@ public enum class SearchDestination(public val route: String) {
 }
 
 /** A search session to open: `/itinerary?sessionId=&cityName=&domain=` and its siblings. */
+@Serializable
 public data class SessionLink(
     val destination: SearchDestination,
     val sessionId: String,

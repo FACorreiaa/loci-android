@@ -1,0 +1,480 @@
+syntax = "proto3";
+
+package loci.auth;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.auth";
+option java_outer_classname = "AuthProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/common/common.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/auth;auth";
+
+// UserAuth represents the core user entity
+message UserAuth {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string username = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    pattern: "^[a-zA-Z0-9_-]+$" // Alphanumeric, underscore, hyphen only
+  }];
+  string email = 3 [(buf.validate.field).string.email = true];
+  string role = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  google.protobuf.Timestamp created_at = 5 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp updated_at = 6 [(buf.validate.field).required = true];
+}
+
+// LoginRequest for user login
+message LoginRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+  string password = 2 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 200
+  }];
+}
+
+// LoginResponse after successful login.
+//
+// Login has two possible outcomes now that MFA exists. When the user has no
+// confirmed second factor, this carries the token pair as before. When they do,
+// it carries mfa_required + mfa_token and NO tokens: the session is only half
+// authenticated until VerifyMFA succeeds.
+message LoginResponse {
+  // Empty when mfa_required is true — the tokens do not exist yet at that point.
+  // The old min_len: 16 constraint made an MFA challenge literally unsendable.
+  string access_token = 1 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {min_len: 16}
+  }];
+  string refresh_token = 2 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {min_len: 16}
+  }];
+  string message = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  string user_id = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string username = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    pattern: "^[a-zA-Z0-9_-]+$" // Alphanumeric, underscore, hyphen only
+  }];
+  string email = 6 [(buf.validate.field).string.email = true];
+
+  // True when the password was correct but a second factor is still required.
+  bool mfa_required = 7;
+
+  // Short-lived, single-purpose challenge token. It proves the password step was
+  // passed and is the ONLY thing VerifyMFA accepts; it grants no API access of
+  // its own.
+  optional string mfa_token = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 16
+      max_len: 4096
+    }
+  }];
+}
+
+// VerifyMFARequest completes a login that was challenged for a second factor.
+message VerifyMFARequest {
+  string mfa_token = 1 [(buf.validate.field).string = {
+    min_len: 16
+    max_len: 4096
+  }];
+
+  // A 6-digit TOTP code, or a recovery code. Exactly one must be set.
+  //
+  // The length range spans both: 6 digits for TOTP, 11 characters for a
+  // dash-separated recovery code, with slack for how people retype them.
+  optional string code = 2 [(buf.validate.field) = {
+    string: {
+      min_len: 6
+      max_len: 20
+    }
+  }];
+  optional string recovery_code = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 6
+      max_len: 20
+    }
+  }];
+}
+
+// BeginMFAEnrollmentRequest starts enrolment for the calling user.
+// The user is taken from the auth token, never from the request body.
+message BeginMFAEnrollmentRequest {}
+
+// BeginMFAEnrollmentResponse carries what the user needs to add the account to
+// an authenticator app. MFA is NOT active until ConfirmMFAEnrollment succeeds.
+message BeginMFAEnrollmentResponse {
+  // The otpauth:// URI to render as a QR code.
+  string provisioning_uri = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+
+  // The base32 secret, for manual entry when a camera is unavailable.
+  string secret = 2 [(buf.validate.field).string = {
+    min_len: 16
+    max_len: 128
+  }];
+}
+
+// ConfirmMFAEnrollmentRequest proves the user's app is generating valid codes.
+message ConfirmMFAEnrollmentRequest {
+  string code = 1 [(buf.validate.field).string = {
+    min_len: 6
+    max_len: 20
+  }];
+}
+
+// ConfirmMFAEnrollmentResponse returns the recovery codes.
+message ConfirmMFAEnrollmentResponse {
+  // Plaintext recovery codes, returned exactly once. Only hashes are stored, so
+  // they cannot be shown again — the client must make the user save them here.
+  repeated string recovery_codes = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+  }];
+  string message = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+// DisableMFARequest turns MFA off. Requires a current code: an attacker with a
+// hijacked session must not be able to strip the second factor.
+message DisableMFARequest {
+  optional string code = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 6
+      max_len: 20
+    }
+  }];
+  optional string recovery_code = 2 [(buf.validate.field) = {
+    string: {
+      min_len: 6
+      max_len: 20
+    }
+  }];
+}
+
+// RegenerateRecoveryCodesRequest replaces all existing codes. Also requires a
+// current code, for the same reason as disabling.
+message RegenerateRecoveryCodesRequest {
+  string code = 1 [(buf.validate.field).string = {
+    min_len: 6
+    max_len: 20
+  }];
+}
+
+// RegenerateRecoveryCodesResponse returns the new codes and invalidates the old.
+message RegenerateRecoveryCodesResponse {
+  repeated string recovery_codes = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+  }];
+  string message = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+}
+
+// GetMFAStatusRequest reports the calling user's MFA state, for Settings.
+message GetMFAStatusRequest {}
+
+message GetMFAStatusResponse {
+  bool enabled = 1;
+
+  // How many unused recovery codes remain. Surfacing this lets the UI nudge a
+  // user who is down to their last code, before they are locked out.
+  int32 recovery_codes_remaining = 2 [(buf.validate.field).int32 = {gte: 0}];
+
+  optional google.protobuf.Timestamp enrolled_at = 3;
+
+  // True when policy requires MFA for this user's role, so the UI can explain
+  // why disabling is refused.
+  bool required_by_policy = 4;
+}
+
+// RegisterRequest for user registration
+message RegisterRequest {
+  string username = 1 [(buf.validate.field).string = {
+    min_len: 3
+    max_len: 100
+    pattern: "^[a-zA-Z0-9_-]+$" // Alphanumeric, underscore, hyphen only
+  }];
+  string email = 2 [(buf.validate.field).string.email = true];
+  string password = 3 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 200
+  }];
+  optional string role = 4 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // Invite code from the link that brought this person here. Unvalidated on
+  // purpose: a bad code is ignored and never fails the signup.
+  optional string invite_code = 5;
+}
+
+// RefreshTokenRequest for refreshing tokens
+message RefreshTokenRequest {
+  string refresh_token = 1 [(buf.validate.field).string = {min_len: 16}];
+}
+
+// TokenResponse after refreshing tokens
+message TokenResponse {
+  string access_token = 1 [(buf.validate.field).string = {min_len: 16}];
+  string refresh_token = 2 [(buf.validate.field).string = {min_len: 16}];
+}
+
+// ValidateSessionRequest for session validation
+message ValidateSessionRequest {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+// ValidateSessionResponse for session validation result
+message ValidateSessionResponse {
+  bool valid = 1;
+  optional string user_id = 2 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string username = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-zA-Z0-9_-]+$"
+    }
+  }];
+  optional string email = 4 [(buf.validate.field) = {
+    string: {email: true}
+  }];
+}
+
+// ChangePasswordRequest for changing password
+message ChangePasswordRequest {
+  string old_password = 1 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 200
+  }];
+  string new_password = 2 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 200
+  }];
+}
+
+// ChangeEmailRequest for changing email
+message ChangeEmailRequest {
+  string password = 1 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 200
+  }];
+  string new_email = 2 [(buf.validate.field).string.email = true];
+}
+
+// ConfirmEmailChangeRequest completes an email change.
+//
+// ChangeEmail used to swap the address outright, with nothing sent to the new
+// inbox to prove the person asking could read it. The change is now staged and
+// only takes effect when the token mailed to the new address comes back here.
+message ConfirmEmailChangeRequest {
+  string token = 1 [(buf.validate.field).string = {
+    min_len: 16
+    max_len: 512
+  }];
+}
+
+// A signed-in session: one refresh token, with where it came from.
+//
+// user_agent and client_ip have been recorded on every session since the table
+// was created; nothing ever read them back out, so there was no way for anyone
+// to see where their account was signed in.
+// Named DeviceSession because this package already has a Session, which is an
+// identity summary (id, username, email) and nothing to do with a sign-in.
+message DeviceSession {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional string user_agent = 2 [(buf.validate.field) = {
+    string: {max_len: 512}
+  }];
+  optional string client_ip = 3 [(buf.validate.field) = {
+    string: {max_len: 64}
+  }];
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp expires_at = 5;
+  // True for the session making this call, so a client can label it and warn
+  // before signing itself out.
+  bool current = 6;
+}
+
+// The caller's own refresh token, so the session it belongs to can be marked
+// current.
+//
+// Access tokens are stateless JWTs and carry nothing that maps back to a
+// session row, so without this there is no way to tell which of the listed
+// sessions is the one asking. A "sign out my other devices" button that cannot
+// identify the current session signs the user out of the device they are
+// holding.
+//
+// Optional: a caller that only wants the list can omit it and get no session
+// marked current.
+message ListSessionsRequest {
+  optional string refresh_token = 1 [(buf.validate.field) = {
+    string: {min_len: 16}
+  }];
+}
+
+message ListSessionsResponse {
+  repeated DeviceSession sessions = 1;
+}
+
+message RevokeSessionRequest {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// RevokeOtherSessions signs out everywhere except the caller's own session.
+//
+// The refresh token is required here rather than optional: without it the RPC
+// cannot tell which session to spare, and the only safe reading of "revoke the
+// others" with no "others" defined is to revoke nothing.
+message RevokeOtherSessionsRequest {
+  string refresh_token = 1 [(buf.validate.field).string = {min_len: 16}];
+}
+
+// LogoutRequest for logout
+message LogoutRequest {
+  string refresh_token = 1 [(buf.validate.field).string = {min_len: 16}];
+}
+
+// ForgotPasswordRequest for initiating password reset
+message ForgotPasswordRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+}
+
+// ResetPasswordRequest for completing password reset with token
+message ResetPasswordRequest {
+  string token = 1 [(buf.validate.field).string = {
+    min_len: 32
+    max_len: 128
+  }];
+  string new_password = 2 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 200
+  }];
+}
+
+// Session represents session data
+message Session {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string username = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    pattern: "^[a-zA-Z0-9_-]+$" // Alphanumeric, underscore, hyphen only
+  }];
+  string email = 3 [(buf.validate.field).string.email = true];
+}
+
+// Claims represents JWT claims
+message Claims {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string username = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    pattern: "^[a-zA-Z0-9_-]+$" // Alphanumeric, underscore, hyphen only
+  }];
+  string email = 3 [(buf.validate.field).string.email = true];
+  string role = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional string subscription_plan = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string subscription_status = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string scope = 7 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  int64 expires_at = 8 [(buf.validate.field).int64 = {gt: 0}];
+  int64 issued_at = 9 [(buf.validate.field).int64 = {gt: 0}];
+}
+
+// AuthService defines authentication-related RPCs
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Register(RegisterRequest) returns (loci.common.Response);
+  rpc RefreshToken(RefreshTokenRequest) returns (TokenResponse);
+  rpc ValidateSession(ValidateSessionRequest) returns (ValidateSessionResponse);
+  rpc ChangePassword(ChangePasswordRequest) returns (loci.common.Response);
+  rpc ChangeEmail(ChangeEmailRequest) returns (loci.common.Response);
+  rpc Logout(LogoutRequest) returns (loci.common.Response);
+  // Password reset flow (does not require authentication)
+  rpc ForgotPassword(ForgotPasswordRequest) returns (loci.common.Response);
+  rpc ResetPassword(ResetPasswordRequest) returns (loci.common.Response);
+
+  // Multi-factor auth.
+  //
+  // VerifyMFA is unauthenticated by design: it completes a login, so the caller
+  // has no access token yet. It authenticates via the mfa_token from Login.
+  rpc VerifyMFA(VerifyMFARequest) returns (LoginResponse);
+
+  // The rest require a valid access token; the user is taken from it.
+  rpc BeginMFAEnrollment(BeginMFAEnrollmentRequest) returns (BeginMFAEnrollmentResponse);
+  rpc ConfirmMFAEnrollment(ConfirmMFAEnrollmentRequest) returns (ConfirmMFAEnrollmentResponse);
+  rpc DisableMFA(DisableMFARequest) returns (loci.common.Response);
+  rpc RegenerateRecoveryCodes(RegenerateRecoveryCodesRequest) returns (RegenerateRecoveryCodesResponse);
+  rpc GetMFAStatus(GetMFAStatusRequest) returns (GetMFAStatusResponse);
+
+  // Completes an email change started by ChangeEmail. Unauthenticated: the
+  // token from the confirmation mail is the credential, and the person may be
+  // opening the link in a browser that is not signed in.
+  rpc ConfirmEmailChange(ConfirmEmailChangeRequest) returns (loci.common.Response);
+
+  // Signed-in devices. The session rows have always carried user_agent and
+  // client_ip; these are what let somebody see and end them.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  rpc RevokeSession(RevokeSessionRequest) returns (loci.common.Response);
+  rpc RevokeOtherSessions(RevokeOtherSessionsRequest) returns (loci.common.Response);
+}

@@ -1,0 +1,753 @@
+syntax = "proto3";
+
+package loci.profile;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.profile";
+option java_outer_classname = "ProfileProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/common/common.proto";
+import "loci/interest/interest.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/profile;profile";
+
+// Enums for preferences
+enum DayPreference {
+  DAY_PREFERENCE_UNSPECIFIED = 0;
+  DAY_PREFERENCE_ANY = 1;
+  DAY_PREFERENCE_DAY = 2;
+  DAY_PREFERENCE_NIGHT = 3;
+}
+
+enum SearchPace {
+  SEARCH_PACE_UNSPECIFIED = 0;
+  SEARCH_PACE_ANY = 1;
+  SEARCH_PACE_RELAXED = 2;
+  SEARCH_PACE_MODERATE = 3;
+  SEARCH_PACE_FAST = 4;
+}
+
+enum TransportPreference {
+  TRANSPORT_PREFERENCE_UNSPECIFIED = 0;
+  TRANSPORT_PREFERENCE_ANY = 1;
+  TRANSPORT_PREFERENCE_WALK = 2;
+  TRANSPORT_PREFERENCE_PUBLIC = 3;
+  TRANSPORT_PREFERENCE_CAR = 4;
+}
+
+// AccommodationPreferences represents accommodation-specific filters
+message AccommodationPreferences {
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string id = 1 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string user_preference_id = 2 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  repeated string accommodation_type = 3 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional loci.common.RangeFilter star_rating = 4;
+  optional loci.common.RangeFilter price_range_per_night = 5;
+  repeated string amenities = 6 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string room_type = 7 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional string chain_preference = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  repeated string cancellation_policy = 9 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional string booking_flexibility = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+// DiningPreferences represents dining-specific filters
+message DiningPreferences {
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string id = 1 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string user_preference_id = 2 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  repeated string cuisine_types = 3 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string meal_types = 4 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string service_style = 5 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional loci.common.RangeFilter price_range_per_person = 6;
+  repeated string dietary_needs = 7 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string allergen_free = 8 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  bool michelin_rated = 9;
+  bool local_recommendations = 10;
+  optional string chain_vs_local = 11 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  bool organic_preference = 12;
+  bool outdoor_seating_preferred = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+}
+
+// ActivityPreferences represents activity-specific filters
+message ActivityPreferences {
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string id = 1 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string user_preference_id = 2 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  repeated string activity_categories = 3 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional string physical_activity_level = 4 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string indoor_outdoor_preference = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string cultural_immersion_level = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string must_see_vs_hidden_gems = 7 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  bool educational_preference = 8;
+  bool photography_opportunities = 9;
+  repeated string season_specific_activities = 10 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  bool avoid_crowds = 11;
+  repeated string local_events_interest = 12 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+}
+
+// ItineraryPreferences represents itinerary planning-specific filters
+message ItineraryPreferences {
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string id = 1 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  // Assigned by the server. Left empty on an update, so an empty value skips
+  // validation while a supplied one is still bounded: this message is both a
+  // response and a field of the create/update requests, and a client has no id
+  // to send.
+  string user_preference_id = 2 [(buf.validate.field) = {
+    string: {max_len: 100}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  optional string planning_style = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string preferred_pace = 4 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string time_flexibility = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string morning_vs_evening = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string weekend_vs_weekday = 7 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  repeated string preferred_seasons = 8 [(buf.validate.field).repeated = {
+    max_items: 4
+    items: {
+      string: {
+        min_len: 1
+        max_len: 50
+      }
+    }
+  }];
+  bool avoid_peak_season = 9;
+  optional string adventure_vs_relaxation = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string spontaneous_vs_planned = 11 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// MobilityLevel is how the traveller gets around on foot. It describes a
+// functional need, not a diagnosis.
+enum MobilityLevel {
+  MOBILITY_LEVEL_UNSPECIFIED = 0;
+  // No mobility constraint.
+  MOBILITY_LEVEL_NONE = 1;
+  // Walks unaided, but only short distances or slowly.
+  MOBILITY_LEVEL_LIMITED_WALKING = 2;
+  // Walks with a cane, crutches, or a walker/rollator.
+  MOBILITY_LEVEL_WALKING_AID = 3;
+  MOBILITY_LEVEL_MANUAL_WHEELCHAIR = 4;
+  MOBILITY_LEVEL_POWER_WHEELCHAIR = 5;
+  MOBILITY_LEVEL_MOBILITY_SCOOTER = 6;
+}
+
+// MaxIncline is the steepest slope the traveller can manage. The values map
+// onto OpenRouteService's wheelchair `maximum_incline` restriction.
+enum MaxIncline {
+  MAX_INCLINE_UNSPECIFIED = 0;
+  MAX_INCLINE_ANY = 1;
+  MAX_INCLINE_PCT_3 = 2;
+  MAX_INCLINE_PCT_6 = 3;
+  MAX_INCLINE_PCT_10 = 4;
+}
+
+// AccessibilityNeeds are the traveller's self-described access needs, which
+// Loci uses to shape itineraries, walking legs and answers.
+//
+// This is special-category (health) data under GDPR Article 9. The server
+// stores it only after explicit consent (see `accessibility_consent_given` on
+// the create/update requests), never logs it, and drops it entirely on
+// `clear_accessibility_needs`.
+message AccessibilityNeeds {
+  MobilityLevel mobility = 1 [(buf.validate.field).enum = {defined_only: true}];
+  // Longest walk/roll between two stops, in minutes. 0 means no limit.
+  int32 max_walk_minutes_per_leg = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 120
+  }];
+  // Total walking/rolling across a day, in minutes. 0 means no limit.
+  int32 max_walk_minutes_per_day = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 600
+  }];
+  // Avoid any stairs or steps, on routes and at entrances.
+  bool step_free_only = 4;
+  MaxIncline max_incline = 5 [(buf.validate.field).enum = {defined_only: true}];
+  // Wants a seated rest at least this often, in minutes. 0 means no rule.
+  int32 rest_every_minutes = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 240
+  }];
+  bool needs_seating_at_stops = 7;
+  bool needs_accessible_toilet = 8;
+  // Avoid cobblestones and rough surfaces.
+  bool avoid_cobbles = 9;
+  bool low_vision = 10;
+  bool blind = 11;
+  bool deaf_or_hard_of_hearing = 12;
+  // Noise, crowds or bright light are hard to cope with.
+  bool sensory_sensitive = 13;
+  // Prefers quiet hours and off-peak visits.
+  bool prefers_quiet_times = 14;
+  // Benefits from a predictable, detailed plan with fewer surprises.
+  bool needs_predictable_plan = 15;
+  // Tires quickly or lives with chronic pain; plan shorter, slower days.
+  bool fatigue_or_chronic_pain = 16;
+  bool service_animal = 17;
+  bool stroller = 18;
+  bool travelling_with_companion = 19;
+  // Anything else, in the traveller's own words.
+  string notes = 20 [(buf.validate.field).string = {max_len: 500}];
+  // When the traveller consented to Loci storing these needs. Set by the
+  // server; ignored on requests.
+  optional google.protobuf.Timestamp consent_at = 21;
+}
+
+// UserPreferenceProfile represents a user's preference profile
+message UserPreferenceProfile {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string user_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string profile_name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  bool is_default = 4;
+  double search_radius_km = 5 [(buf.validate.field).double = {gte: 0}];
+  DayPreference preferred_time = 6 [(buf.validate.field).enum = {defined_only: true}];
+  int32 budget_level = 7 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 10
+  }];
+  SearchPace preferred_pace = 8;
+  bool prefer_accessible_pois = 9;
+  bool prefer_outdoor_seating = 10;
+  bool prefer_dog_friendly = 11;
+  repeated string preferred_vibes = 12 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  TransportPreference preferred_transport = 13 [(buf.validate.field).enum = {defined_only: true}];
+  repeated string dietary_needs = 14 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated loci.interest.Interest interests = 15;
+  repeated loci.interest.Tags tags = 16;
+  optional double user_latitude = 17 [(buf.validate.field) = {
+    double: {
+      gte: -90
+      lte: 90
+    }
+  }];
+  optional double user_longitude = 18 [(buf.validate.field) = {
+    double: {
+      gte: -180
+      lte: 180
+    }
+  }];
+  optional AccommodationPreferences accommodation_preferences = 19;
+  optional DiningPreferences dining_preferences = 20;
+  optional ActivityPreferences activity_preferences = 21;
+  optional ItineraryPreferences itinerary_preferences = 22;
+  google.protobuf.Timestamp created_at = 23 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp updated_at = 24 [(buf.validate.field).required = true];
+  // Absent until the traveller has set needs and consented to storing them.
+  optional AccessibilityNeeds accessibility_needs = 25;
+}
+
+// CreateUserPreferenceProfileRequest for creating a preference profile
+message CreateUserPreferenceProfileRequest {
+  string profile_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional bool is_default = 2;
+  optional double search_radius_km = 3 [(buf.validate.field) = {
+    double: {gte: 0}
+  }];
+  optional DayPreference preferred_time = 4 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  optional int32 budget_level = 5 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 10
+    }
+  }];
+  optional SearchPace preferred_pace = 6 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  optional bool prefer_accessible_pois = 7;
+  optional bool prefer_outdoor_seating = 8;
+  optional bool prefer_dog_friendly = 9;
+  repeated string preferred_vibes = 10 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional TransportPreference preferred_transport = 11 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  repeated string dietary_needs = 12 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string tag_ids = 13 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string interest_ids = 14 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional AccommodationPreferences accommodation_preferences = 15;
+  optional DiningPreferences dining_preferences = 16;
+  optional ActivityPreferences activity_preferences = 17;
+  optional ItineraryPreferences itinerary_preferences = 18;
+  // Requires accessibility_consent_given = true; rejected otherwise.
+  optional AccessibilityNeeds accessibility_needs = 19;
+  // The traveller explicitly agreed to Loci storing their accessibility
+  // needs. Must be a separate, unticked-by-default choice in the client.
+  optional bool accessibility_consent_given = 20;
+}
+
+// UpdateUserPreferenceProfileRequest for updating a preference profile
+message UpdateUserPreferenceProfileRequest {
+  string profile_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional string profile_name = 2 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  optional bool is_default = 3;
+  optional double search_radius_km = 4 [(buf.validate.field) = {
+    double: {gte: 0}
+  }];
+  optional DayPreference preferred_time = 5 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  optional int32 budget_level = 6 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 10
+    }
+  }];
+  optional SearchPace preferred_pace = 7 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  optional bool prefer_accessible_pois = 8;
+  optional bool prefer_outdoor_seating = 9;
+  optional bool prefer_dog_friendly = 10;
+  repeated string preferred_vibes = 11 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional TransportPreference preferred_transport = 12 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  repeated string dietary_needs = 13 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string tag_ids = 14 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string interest_ids = 15 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional AccommodationPreferences accommodation_preferences = 16;
+  optional DiningPreferences dining_preferences = 17;
+  optional ActivityPreferences activity_preferences = 18;
+  optional ItineraryPreferences itinerary_preferences = 19;
+  // Replaces the stored needs wholesale. Requires accessibility_consent_given
+  // = true unless the profile already holds consent.
+  optional AccessibilityNeeds accessibility_needs = 20;
+  // Deletes the stored needs and the consent record. Wins over
+  // accessibility_needs when both are sent.
+  optional bool clear_accessibility_needs = 21;
+  optional bool accessibility_consent_given = 22;
+}
+
+// GetUserPreferenceProfilesRequest for retrieving user preference profiles
+message GetUserPreferenceProfilesRequest {
+  optional string user_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+}
+
+// GetUserPreferenceProfilesResponse for preference profiles retrieval
+message GetUserPreferenceProfilesResponse {
+  repeated UserPreferenceProfile profiles = 1;
+}
+
+// ProfileService defines profile-related RPCs
+service ProfileService {
+  // Core profile operations
+  rpc GetUserPreferenceProfiles(GetUserPreferenceProfilesRequest) returns (GetUserPreferenceProfilesResponse);
+  rpc GetUserPreferenceProfile(GetUserPreferenceProfileRequest) returns (GetUserPreferenceProfileResponse);
+  rpc CreateUserPreferenceProfile(CreateUserPreferenceProfileRequest) returns (loci.common.Response);
+  rpc UpdateUserPreferenceProfile(UpdateUserPreferenceProfileRequest) returns (loci.common.Response);
+  rpc DeleteUserPreferenceProfile(DeleteUserPreferenceProfileRequest) returns (loci.common.Response);
+  rpc SetDefaultProfile(SetDefaultProfileRequest) returns (loci.common.Response);
+
+  // Domain-specific preference queries
+  rpc GetAccommodationPreferences(GetDomainPreferencesRequest) returns (AccommodationPreferencesResponse);
+  rpc GetDiningPreferences(GetDomainPreferencesRequest) returns (DiningPreferencesResponse);
+  rpc GetActivityPreferences(GetDomainPreferencesRequest) returns (ActivityPreferencesResponse);
+  rpc GetItineraryPreferences(GetDomainPreferencesRequest) returns (ItineraryPreferencesResponse);
+  rpc GetCombinedFilters(GetCombinedFiltersRequest) returns (CombinedFiltersResponse);
+}
+
+// GetUserPreferenceProfile request/response
+message GetUserPreferenceProfileRequest {
+  string profile_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message GetUserPreferenceProfileResponse {
+  UserPreferenceProfile profile = 1;
+}
+
+// DeleteUserPreferenceProfile request
+message DeleteUserPreferenceProfileRequest {
+  string profile_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// SetDefaultProfile request
+message SetDefaultProfileRequest {
+  string profile_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// Domain preference requests/responses
+message GetDomainPreferencesRequest {
+  string profile_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message AccommodationPreferencesResponse {
+  bool success = 1;
+  string message = 2;
+  AccommodationPreferences preferences = 3;
+}
+
+message DiningPreferencesResponse {
+  bool success = 1;
+  string message = 2;
+  DiningPreferences preferences = 3;
+}
+
+message ActivityPreferencesResponse {
+  bool success = 1;
+  string message = 2;
+  ActivityPreferences preferences = 3;
+}
+
+message ItineraryPreferencesResponse {
+  bool success = 1;
+  string message = 2;
+  ItineraryPreferences preferences = 3;
+}
+
+// Combined filters for a domain
+message GetCombinedFiltersRequest {
+  string profile_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional string domain = 2; // general, accommodation, dining, activities, itinerary
+}
+
+message CombinedFiltersResponse {
+  bool success = 1;
+  string message = 2;
+  UserPreferenceProfile profile = 3;
+  optional AccommodationPreferences accommodation = 4;
+  optional DiningPreferences dining = 5;
+  optional ActivityPreferences activity = 6;
+  optional ItineraryPreferences itinerary = 7;
+}

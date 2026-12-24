@@ -1,0 +1,791 @@
+syntax = "proto3";
+
+package loci.review;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.review";
+option java_outer_classname = "ReviewProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/common/common.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/review;reviewv1";
+
+// ReviewService provides review and rating functionality for POIs
+service ReviewService {
+  // Create a new review
+  rpc CreateReview(CreateReviewRequest) returns (CreateReviewResponse);
+
+  // Get reviews for a POI (deprecated: use GetContentReviews)
+  rpc GetPOIReviews(GetPOIReviewsRequest) returns (GetPOIReviewsResponse);
+
+  // Get reviews for any content type (POI, hotel, restaurant, list, itinerary)
+  rpc GetContentReviews(GetContentReviewsRequest) returns (GetContentReviewsResponse);
+
+  // Get a specific review
+  rpc GetReview(GetReviewRequest) returns (GetReviewResponse);
+
+  // Update an existing review
+  rpc UpdateReview(UpdateReviewRequest) returns (UpdateReviewResponse);
+
+  // Delete a review
+  rpc DeleteReview(DeleteReviewRequest) returns (DeleteReviewResponse);
+
+  // Get user's reviews
+  rpc GetUserReviews(GetUserReviewsRequest) returns (GetUserReviewsResponse);
+
+  // Like/unlike a review
+  rpc LikeReview(LikeReviewRequest) returns (LikeReviewResponse);
+
+  // Report a review. One report per reporter per review; reporting again
+  // updates the reason. Reporting your own review is rejected.
+  rpc ReportReview(ReportReviewRequest) returns (ReportReviewResponse);
+
+  // The caller's own review of a POI. NotFound when they have not reviewed it,
+  // so a client can choose between "Write a review" and "Edit your review".
+  rpc GetMyPOIReview(GetMyPOIReviewRequest) returns (GetMyPOIReviewResponse);
+
+  // Get review statistics for any content type
+  rpc GetReviewStatistics(GetReviewStatisticsRequest) returns (GetReviewStatisticsResponse);
+
+  // Get the most recent reviews across all content (global feed)
+  rpc GetRecentReviews(GetRecentReviewsRequest) returns (GetRecentReviewsResponse);
+
+  // Admin only: reviews with open reports (reports made since the review was
+  // last moderated), most-reported first, with their report counts and
+  // reasons. PermissionDenied for everyone but admins.
+  rpc ListReportedReviews(ListReportedReviewsRequest) returns (ListReportedReviewsResponse);
+
+  // Admin only: settle a review's open reports. KEEP closes them and leaves
+  // the review public (later reports open a new round); REMOVE takes the
+  // review out of every public read for good. The author still sees it.
+  rpc ResolveReviewReport(ResolveReviewReportRequest) returns (ResolveReviewReportResponse);
+}
+
+// Core review entity
+message Review {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string user_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string poi_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }]; // Deprecated: use content_id instead
+  double rating = 4 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }]; // Whole stars, 1 - 5
+  // Empty when the author gave none (the title is optional on create).
+  string title = 5 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 200}
+  ];
+  string content = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  repeated string photos = 7 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+        uri: true
+      }
+    }
+  }]; // Photo URLs
+  ReviewStatus status = 8 [(buf.validate.field).enum = {defined_only: true}];
+  google.protobuf.Timestamp visit_date = 9;
+  google.protobuf.Timestamp created_at = 10 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp updated_at = 11 [(buf.validate.field).required = true];
+
+  // Review metadata
+  int32 helpful_count = 12 [(buf.validate.field).int32 = {gte: 0}]; // Number of helpful votes
+  int32 report_count = 13 [(buf.validate.field).int32 = {gte: 0}]; // Number of reports
+  bool is_verified = 14; // Verified reviewer
+  // Empty when unknown.
+  string language = 15 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {
+      min_len: 2
+      max_len: 10
+      pattern: "^[a-z]{2}(-[A-Z]{2})?$" // ISO 639-1 format (e.g., en, en-US)
+    }
+  }]; // ISO 639-1 language code
+
+  // Review aspects (detailed ratings)
+  ReviewAspects aspects = 16;
+
+  // User information (public)
+  ReviewerInfo reviewer = 17;
+
+  // Response from business owner
+  BusinessResponse business_response = 18;
+
+  // NEW: Support for all content types (not just POIs)
+  ReviewContentType content_type = 19; // Type of content being reviewed
+  string content_id = 20 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }]; // ID of content being reviewed
+  string content_name = 21 [(buf.validate.field).string = {max_len: 300}]; // Name of content for display
+
+  // True when the authenticated caller has marked this review helpful. Always
+  // false for anonymous reads. Lets a client render the vote toggle's state
+  // instead of guessing, so un-voting sends is_like = false.
+  bool voted_by_me = 22;
+
+  // True when the review is out of public reads: three or more people
+  // reported it, or a moderator removed it. Only its author (and admins) are
+  // ever sent a hidden review, so a client can label it rather than present
+  // it as live.
+  bool hidden = 23;
+}
+
+// Type of content being reviewed
+enum ReviewContentType {
+  REVIEW_CONTENT_TYPE_UNSPECIFIED = 0;
+  REVIEW_CONTENT_TYPE_POI = 1; // Point of Interest
+  REVIEW_CONTENT_TYPE_HOTEL = 2; // Hotel
+  REVIEW_CONTENT_TYPE_RESTAURANT = 3; // Restaurant
+  REVIEW_CONTENT_TYPE_ACTIVITY = 4; // Activity/Attraction
+  REVIEW_CONTENT_TYPE_ITINERARY = 5; // User-created itinerary
+  REVIEW_CONTENT_TYPE_LIST = 6; // User-created list
+}
+
+// Review status
+enum ReviewStatus {
+  REVIEW_STATUS_UNSPECIFIED = 0;
+  REVIEW_STATUS_PENDING = 1; // Awaiting moderation
+  REVIEW_STATUS_PUBLISHED = 2; // Live and visible
+  REVIEW_STATUS_HIDDEN = 3; // Hidden by moderator
+  REVIEW_STATUS_DELETED = 4; // Deleted by user or admin
+  REVIEW_STATUS_FLAGGED = 5; // Flagged for review
+}
+
+enum SortDirection {
+  SORT_DIRECTION_UNSPECIFIED = 0;
+  SORT_DIRECTION_ASC = 1;
+  SORT_DIRECTION_DESC = 2;
+}
+
+// Detailed aspects of a review
+message ReviewAspects {
+  double service_rating = 1 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }]; // 1.0 - 5.0
+  double quality_rating = 2 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  double value_rating = 3 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  double atmosphere_rating = 4 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  double cleanliness_rating = 5 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  double location_rating = 6 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+
+  // Restaurant-specific
+  double food_rating = 7 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+
+  // Hotel-specific
+  double room_rating = 8 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  double amenities_rating = 9 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  double staff_rating = 10 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+}
+
+// Public reviewer information
+message ReviewerInfo {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Empty when the reviewer has set neither a username nor a display name.
+  string display_name = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 200}
+  ];
+  // Empty when the reviewer has no avatar.
+  string avatar_url = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      max_len: 2048
+      uri: true
+    }
+  ];
+  int32 review_count = 4 [(buf.validate.field).int32 = {gte: 0}];
+  bool is_verified = 5;
+  // Not computed yet; empty.
+  string level = 6 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 50}
+  ]; // "Bronze", "Silver", "Gold", "Platinum"
+  google.protobuf.Timestamp member_since = 7 [(buf.validate.field).required = true];
+}
+
+// Business response to a review
+message BusinessResponse {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string business_user_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string content = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  google.protobuf.Timestamp created_at = 4 [(buf.validate.field).required = true];
+  string responder_name = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string responder_title = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+// Review statistics for a POI
+message ReviewStatistics {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  double overall_rating = 2 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  int32 total_reviews = 3 [(buf.validate.field).int32 = {gte: 0}];
+  RatingBreakdown rating_breakdown = 4;
+  ReviewAspectAverages aspect_averages = 5;
+  RecentReviewTrends trends = 6;
+  repeated ReviewTag tags = 7; // Most mentioned tags/keywords
+  LanguageDistribution language_distribution = 8;
+  google.protobuf.Timestamp last_updated = 9;
+}
+
+message RatingBreakdown {
+  int32 one_star = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int32 two_star = 2 [(buf.validate.field).int32 = {gte: 0}];
+  int32 three_star = 3 [(buf.validate.field).int32 = {gte: 0}];
+  int32 four_star = 4 [(buf.validate.field).int32 = {gte: 0}];
+  int32 five_star = 5 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+// Average ratings for review aspects
+message ReviewAspectAverages {
+  double service_average = 1 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double quality_average = 2 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double value_average = 3 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double atmosphere_average = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double cleanliness_average = 5 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double location_average = 6 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double food_average = 7 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double room_average = 8 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double amenities_average = 9 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double staff_average = 10 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+}
+
+// Review trends over time
+message RecentReviewTrends {
+  double rating_trend = 1; // Positive/negative trend
+  int32 reviews_last_30_days = 2 [(buf.validate.field).int32 = {gte: 0}];
+  double average_rating_last_30_days = 3 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  double rating_change_percentage = 4;
+  repeated MonthlyReviewData monthly_data = 5;
+}
+
+message MonthlyReviewData {
+  int32 year = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int32 month = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 12
+  }];
+  int32 review_count = 3 [(buf.validate.field).int32 = {gte: 0}];
+  double average_rating = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+}
+
+// Review tags/keywords
+message ReviewTag {
+  string tag = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 count = 2 [(buf.validate.field).int32 = {gte: 0}];
+  double sentiment_score = 3 [(buf.validate.field).double = {
+    gte: -1
+    lte: 1
+  }]; // -1.0 to 1.0
+  string category = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }]; // "positive", "negative", "neutral"
+}
+
+// Language distribution of reviews
+message LanguageDistribution {
+  repeated LanguageCount languages = 1;
+}
+
+message LanguageCount {
+  string language_code = 1 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 10
+  }];
+  string language_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 count = 3 [(buf.validate.field).int32 = {gte: 0}];
+  double percentage = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 100
+  }];
+}
+
+// Review filter options
+message ReviewFilter {
+  repeated double rating_filters = 1 [(buf.validate.field).repeated = {
+    max_items: 5
+    items: {
+      double: {
+        gte: 1
+        lte: 5
+      }
+    }
+  }]; // Filter by specific ratings
+  google.protobuf.Timestamp start_date = 2;
+  google.protobuf.Timestamp end_date = 3;
+  repeated string languages = 4 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 2
+        max_len: 10
+        pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+      }
+    }
+  }];
+  bool verified_only = 5;
+  bool with_photos_only = 6;
+  repeated string keywords = 7 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  ReviewSortBy sort_by = 8;
+  SortDirection sort_direction = 9;
+}
+
+// Sort options for reviews
+enum ReviewSortBy {
+  REVIEW_SORT_BY_UNSPECIFIED = 0;
+  REVIEW_SORT_BY_DATE = 1; // Most recent first
+  REVIEW_SORT_BY_RATING = 2; // Highest rating first
+  REVIEW_SORT_BY_HELPFUL = 3; // Most helpful first
+  REVIEW_SORT_BY_RELEVANCE = 4; // Algorithm-determined relevance
+}
+
+// Request/Response messages
+message CreateReviewRequest {
+  // Ignored by the server, which takes the author from the auth token. Kept
+  // for wire compatibility; do not require it — clients correctly omit it.
+  string user_id = 1 [(buf.validate.field).string = {max_len: 100}];
+  string poi_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }]; // Deprecated: use content_id
+  // Whole stars only (1, 2, 3, 4 or 5); the server rejects fractions.
+  double rating = 3 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  string title = 4 [(buf.validate.field).string = {max_len: 200}];
+  string content = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  repeated string photo_urls = 6 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+        uri: true
+      }
+    }
+  }];
+  google.protobuf.Timestamp visit_date = 7;
+  ReviewAspects aspects = 8;
+  // Optional. Empty means "unspecified"; when set it must be an ISO 639-1 code.
+  string language = 9 [(buf.validate.field) = {
+    ignore: IGNORE_IF_ZERO_VALUE
+    string: {
+      min_len: 2
+      max_len: 10
+      pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+    }
+  }];
+  // NEW: Support for all content types
+  ReviewContentType content_type = 10; // Type of content being reviewed
+  // Alternative to poi_id for non-POI content. Exactly one of the two is set,
+  // so this cannot be required.
+  string content_id = 11 [(buf.validate.field).string = {max_len: 100}];
+  string content_name = 12 [(buf.validate.field).string = {max_len: 300}]; // Name of content for display
+}
+
+message CreateReviewResponse {
+  loci.common.Response response = 1;
+  Review review = 2;
+}
+
+message GetPOIReviewsRequest {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  loci.common.PaginationRequest pagination = 2;
+  ReviewFilter filter = 3;
+}
+
+message GetPOIReviewsResponse {
+  repeated Review reviews = 1;
+  loci.common.PaginationMetadata pagination = 2;
+  ReviewStatistics statistics = 3;
+}
+
+// Global recent-reviews feed (across all content)
+message GetRecentReviewsRequest {
+  loci.common.PaginationRequest pagination = 1;
+  ReviewFilter filter = 2;
+}
+
+message GetRecentReviewsResponse {
+  repeated Review reviews = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+
+// NEW: Generic request for any content type
+message GetContentReviewsRequest {
+  ReviewContentType content_type = 1 [(buf.validate.field).enum = {defined_only: true}];
+  string content_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  loci.common.PaginationRequest pagination = 3;
+  ReviewFilter filter = 4;
+}
+
+message GetContentReviewsResponse {
+  repeated Review reviews = 1;
+  loci.common.PaginationMetadata pagination = 2;
+  ReviewStatistics statistics = 3;
+}
+
+message GetReviewRequest {
+  string review_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string user_id = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ]; // Optional, for permission checking
+}
+
+message GetReviewResponse {
+  Review review = 1;
+  bool can_edit = 2;
+  bool can_delete = 3;
+}
+
+message UpdateReviewRequest {
+  // Ignored by the server, which acts as the authenticated caller. Kept for
+  // wire compatibility; clients should omit it.
+  string user_id = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ];
+  string review_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Whole stars only (1, 2, 3, 4 or 5); the server rejects fractions.
+  double rating = 3 [(buf.validate.field).double = {
+    gte: 1
+    lte: 5
+  }];
+  // Optional, as on create. The update replaces every field below, so send
+  // the full review: an empty title, photo list or visit_date clears it.
+  string title = 4 [(buf.validate.field).string = {max_len: 200}];
+  string content = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  repeated string photo_urls = 6 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+        uri: true
+      }
+    }
+  }];
+  google.protobuf.Timestamp visit_date = 7;
+  ReviewAspects aspects = 8;
+}
+
+message UpdateReviewResponse {
+  loci.common.Response response = 1;
+  Review review = 2;
+}
+
+message DeleteReviewRequest {
+  // Ignored by the server, which acts as the authenticated caller. Kept for
+  // wire compatibility; clients should omit it.
+  string user_id = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ];
+  string review_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message DeleteReviewResponse {
+  loci.common.Response response = 1;
+}
+
+message GetUserReviewsRequest {
+  // Whose reviews to list. Empty means the authenticated caller.
+  string user_id = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ];
+  loci.common.PaginationRequest pagination = 2;
+  ReviewFilter filter = 3;
+}
+
+message GetUserReviewsResponse {
+  repeated Review reviews = 1;
+  loci.common.PaginationMetadata pagination = 2;
+  UserReviewStatistics statistics = 3;
+}
+
+message UserReviewStatistics {
+  int32 total_reviews = 1 [(buf.validate.field).int32 = {gte: 0}];
+  double average_rating_given = 2 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  int32 helpful_votes_received = 3 [(buf.validate.field).int32 = {gte: 0}];
+  // Not computed yet; empty.
+  string reviewer_level = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 50}
+  ];
+  repeated string top_categories_reviewed = 5;
+  // How many of the user's published reviews gave each star count.
+  RatingBreakdown rating_distribution = 6;
+}
+
+message LikeReviewRequest {
+  // Ignored by the server, which acts as the authenticated caller. Kept for
+  // wire compatibility; clients should omit it.
+  string user_id = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ];
+  string review_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  bool is_like = 3; // true for like, false for unlike
+}
+
+message LikeReviewResponse {
+  loci.common.Response response = 1;
+  int32 new_helpful_count = 2;
+}
+
+message ReportReviewRequest {
+  // Ignored by the server, which acts as the authenticated caller. Kept for
+  // wire compatibility; clients should omit it.
+  string user_id = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ];
+  string review_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // One of "spam", "inappropriate", "fake", "offensive", "other"
+  // (case-insensitive). The server rejects anything else with InvalidArgument.
+  string reason = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string details = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 1000}
+  ];
+}
+
+message ReportReviewResponse {
+  loci.common.Response response = 1;
+}
+
+message GetMyPOIReviewRequest {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message GetMyPOIReviewResponse {
+  Review review = 1;
+}
+
+message GetReviewStatisticsRequest {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  bool include_trends = 2;
+  bool include_tags = 3;
+}
+
+message GetReviewStatisticsResponse {
+  ReviewStatistics statistics = 1;
+}
+
+// What a moderator decides about a reported review.
+enum ReviewModerationAction {
+  REVIEW_MODERATION_ACTION_UNSPECIFIED = 0;
+  // The review stays public; its open reports are closed.
+  REVIEW_MODERATION_ACTION_KEEP = 1;
+  // The review leaves every public read. Its author still sees it.
+  REVIEW_MODERATION_ACTION_REMOVE = 2;
+}
+
+message ListReportedReviewsRequest {
+  // Page size; 0 means the server default (20).
+  int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // 1-based; 0 means the first page.
+  int32 page = 2 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+// How many open reports gave one reason.
+message ReviewReportReasonCount {
+  string reason = 1;
+  int32 count = 2;
+}
+
+message ReportedReview {
+  Review review = 1;
+  // Distinct people with an open report on the review.
+  int32 report_count = 2;
+  repeated ReviewReportReasonCount reasons = 3;
+  // The free-text details reporters gave, newest first; empty ones omitted.
+  repeated string details = 4;
+  google.protobuf.Timestamp last_reported_at = 5;
+  // True when the review is currently out of public reads.
+  bool hidden = 6;
+}
+
+message ListReportedReviewsResponse {
+  repeated ReportedReview reviews = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+
+message ResolveReviewReportRequest {
+  string review_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  ReviewModerationAction action = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+
+message ResolveReviewReportResponse {
+  loci.common.Response response = 1;
+}

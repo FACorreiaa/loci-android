@@ -1,0 +1,1557 @@
+syntax = "proto3";
+
+package loci.trip;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.trip";
+option java_outer_classname = "TripProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/achievement/achievement.proto";
+import "loci/common/common.proto";
+import "loci/poi/poi.proto";
+import "loci/profile/profile.proto";
+import "loci/recommendation/recommendation.proto";
+import "loci/social/social.proto";
+import "loci/trip/members.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/trip;trip";
+
+// TripVisibility is who may open a trip besides its owner.
+enum TripVisibility {
+  TRIP_VISIBILITY_UNSPECIFIED = 0;
+  // Only the owner. The default.
+  TRIP_VISIBILITY_PRIVATE = 1;
+  // The owner's friends: listed on their feeds and on the owner's profile
+  // for them.
+  TRIP_VISIBILITY_FRIENDS = 2;
+  // Anyone with the share link; listed nowhere.
+  TRIP_VISIBILITY_LINK = 3;
+  // Anyone with the link, and listed on the owner's public profile.
+  TRIP_VISIBILITY_PUBLIC = 4;
+}
+
+// TripPace is how densely a day is packed.
+enum TripPace {
+  TRIP_PACE_UNSPECIFIED = 0;
+  TRIP_PACE_RELAXED = 1;
+  TRIP_PACE_MODERATE = 2;
+  TRIP_PACE_PACKED = 3;
+}
+
+// TripConstraint holds the planning constraints for a trip. These override the
+// user's search profile for this specific trip.
+message TripConstraint {
+  optional int32 budget_level = 1 [(buf.validate.field) = {
+    int32: {
+      gte: 1
+      lte: 4
+    }
+  }];
+  TripPace pace = 2 [(buf.validate.field).enum = {defined_only: true}];
+  // mobility: e.g. "walking", "wheelchair", "transit", "car".
+  optional string mobility = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  repeated string interests = 4 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  // Daily active window, minutes from midnight (e.g. 540 = 09:00).
+  optional int32 day_start_minute = 5 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 1440
+    }
+  }];
+  optional int32 day_end_minute = 6 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 1440
+    }
+  }];
+  // Access needs for this trip only (for example, travelling with someone
+  // who uses a wheelchair). When set, replaces the profile's needs wholesale.
+  // Same consent rule as the profile: the server rejects it without consent.
+  optional loci.profile.AccessibilityNeeds accessibility = 7;
+}
+
+// TripStop is a single place on a day's timeline.
+message TripStop {
+  // Empty on create; the database assigns it. Clients may send their own id when
+  // editing an existing stop.
+  string id = 1 [(buf.validate.field).string = {max_len: 100}];
+  string poi_id = 2 [(buf.validate.field).string = {max_len: 100}];
+  // order_index positions the stop within its day (0-based).
+  int32 order_index = 3 [(buf.validate.field).int32 = {gte: 0}];
+  // Display name; user-editable (RenameStop) and defaults to the POI name.
+  string name = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  // start_minute is minutes from midnight for the stop's start.
+  optional int32 start_minute = 5 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 1440
+    }
+  }];
+  // duration_minutes is how long to spend here.
+  optional int32 duration_minutes = 6 [(buf.validate.field) = {
+    int32: {gte: 0}
+  }];
+  string notes = 7 [(buf.validate.field).string = {max_len: 4000}];
+  optional string booking_url = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+  // Hydrated POI details for rendering (read side only; not persisted here).
+  optional loci.poi.POIDetailedInfo poi = 9;
+  optional loci.recommendation.RecommendationTrace recommendation_trace = 10;
+  // A picture of the stop's place, with the credit it must be shown with
+  // (read side only; not persisted on the stop). Taken from the stored images
+  // of the linked POI, so it is absent when the stop has no poi_id or that POI
+  // has no picture yet; render the usual placeholder then. Filled on City Pack
+  // stops (BundleDay.stops).
+  optional loci.poi.POIImage image = 11;
+  // Whether the traveller walked or skipped the stop (read side only; set with
+  // GamificationService.MarkStop, ignored by SaveTrip).
+  TripStopStatus status = 12;
+  // When status last changed; absent while the stop is open.
+  google.protobuf.Timestamp status_at = 13;
+  // The stop's own pin. Persisted, and what places the stop on a map when it
+  // has no poi_id: a place pasted from a map link that Loci does not know yet.
+  // On read the server fills these from the linked POI when there is one, so a
+  // client reads a stop's position here whichever kind of stop it is. Set both
+  // or neither.
+  optional double latitude = 14 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 15 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  // Street address shown with the pin; same rules as latitude/longitude.
+  optional string address = 16 [(buf.validate.field).string = {max_len: 500}];
+  // What the map says about this stop (read side only; computed on every read
+  // and ignored by SaveTrip). Absent when the server has not looked the place
+  // up, or does not check places at all: render no stamp then.
+  optional StopCheck check = 17;
+  // The traveller's own note on the stop, set with SetStopNote. Separate from
+  // notes above, which holds the AI's rationale and is never overwritten by it.
+  string user_note = 18 [(buf.validate.field).string = {max_len: 2000}];
+  // The traveller wants this stop to keep its place in the day: SuggestStopOrder
+  // works around it. Set with SetStopLocked; SaveTrip ignores it. It does not
+  // stop the traveller from moving the stop themselves. Nothing to do with the
+  // stop's pin, which is latitude/longitude above.
+  bool locked = 19;
+  // The stop was marked done from the owner's travel history
+  // (GamificationService.MarkSeenStops), not walked on this trip. Read only;
+  // SaveTrip ignores it.
+  bool from_history = 20;
+}
+
+// StopCheck is the result of looking a stop's place up on a real map. It
+// holds two separate facts, and a client must not merge them: whether the
+// place exists (status), and what its listed opening hours say about the
+// planned visit (hours). A place can be found and still have no hours listed.
+message StopCheck {
+  StopCheckStatus status = 1;
+  // Only meaningful when status is CHECKED.
+  StopHoursState hours = 2;
+  // Minutes from midnight on the day of the visit. opens_minute is set for
+  // OPEN_THAT_DAY, OPEN, OPENS_LATER, CLOSES_EARLY and SHUT_BY_THEN when the
+  // place has hours that day; closes_minute likewise. A closing time after
+  // midnight is more than 1440.
+  optional int32 opens_minute = 3;
+  optional int32 closes_minute = 4;
+  // The public holiday the visit falls on, in the local language. Empty on an
+  // ordinary day.
+  string holiday_name = 5;
+  // True when the visit falls on a public holiday and the map lists no hours
+  // for holidays: the hours above are the ordinary weekday's and may be wrong
+  // that day. Say so next to them.
+  bool holiday_hours_unknown = 6;
+  // Where the answer came from; "osm" for OpenStreetMap. Show the credit
+  // "© OpenStreetMap contributors" wherever checks are shown.
+  string source = 7 [(buf.validate.field).string = {max_len: 40}];
+  // When the map was last asked about this place.
+  google.protobuf.Timestamp checked_at = 8;
+}
+
+enum StopCheckStatus {
+  // The place has not been looked up yet. Render it like an absent check.
+  STOP_CHECK_STATUS_UNSPECIFIED = 0;
+  // One place on the map carries this name near the city. Its position is
+  // the stop's latitude/longitude.
+  STOP_CHECK_STATUS_CHECKED = 1;
+  // Nothing on the map matched with confidence, or the city is outside the
+  // area the server has a map for. This does not mean the place is not real:
+  // word it "Couldn't check", never "doesn't exist".
+  STOP_CHECK_STATUS_NOT_FOUND = 2;
+}
+
+enum StopHoursState {
+  // The map lists no opening hours for the place.
+  STOP_HOURS_STATE_UNSPECIFIED = 0;
+  // Hours are listed in a form the server does not read (seasons, sunrise,
+  // by appointment). Treat as unknown; never guess.
+  STOP_HOURS_STATE_UNREADABLE = 1;
+  // Hours are listed, but the trip day has no calendar date to hold them to.
+  STOP_HOURS_STATE_LISTED = 2;
+  // Open at some point that day; the stop has no start time to compare.
+  STOP_HOURS_STATE_OPEN_THAT_DAY = 3;
+  // Open for the whole planned visit.
+  STOP_HOURS_STATE_OPEN = 4;
+  // Shut for the whole day of the visit.
+  STOP_HOURS_STATE_SHUT_THAT_DAY = 5;
+  // Not yet open at the planned start; opens at opens_minute.
+  STOP_HOURS_STATE_OPENS_LATER = 6;
+  // Open at the planned start but shuts, at closes_minute, before the visit
+  // ends.
+  STOP_HOURS_STATE_CLOSES_EARLY = 7;
+  // Already shut for the day by the planned start.
+  STOP_HOURS_STATE_SHUT_BY_THEN = 8;
+}
+
+// DayVerdict sums a day's stop checks. `checked` counts places found on the
+// map, not places confirmed open: "5 of 5 checked" says each exists.
+message DayVerdict {
+  // Stops whose place was found on the map.
+  int32 checked = 1;
+  // Stops the map has answered for, found or not. A stop with no poi_id, and
+  // one still waiting to be looked up, is not counted: the sum never reads
+  // "0 of 5" while the answers are on their way.
+  int32 total = 2;
+  // Found stops whose hours clash with the plan: shut that day, opens later,
+  // closes early, or shut by then.
+  int32 need_attention = 3;
+}
+
+enum TripStopStatus {
+  TRIP_STOP_STATUS_UNSPECIFIED = 0;
+  TRIP_STOP_STATUS_OPEN = 1;
+  TRIP_STOP_STATUS_DONE = 2;
+  TRIP_STOP_STATUS_SKIPPED = 3;
+}
+
+// TripDay is one day of a trip.
+message TripDay {
+  // Empty on create; the database assigns it.
+  string id = 1 [(buf.validate.field).string = {max_len: 100}];
+  int32 day_number = 2 [(buf.validate.field).int32 = {gte: 1}];
+  // Optional calendar date for the day (nil for a relative "Day N" plan).
+  optional google.protobuf.Timestamp date = 3;
+  repeated TripStop stops = 4;
+
+  // Which city this day is spent in. Empty means the trip's primary city, which
+  // is how every single-city trip written before multi-city support looks.
+  string city_name = 5 [(buf.validate.field).string = {max_len: 200}];
+  optional string city_id = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional double city_lat = 7 [(buf.validate.field) = {
+    double: {
+      gte: -90
+      lte: 90
+    }
+  }];
+  optional double city_lon = 8 [(buf.validate.field) = {
+    double: {
+      gte: -180
+      lte: 180
+    }
+  }];
+  // True when the day includes a move between cities, so the UI can show that
+  // sightseeing time is reduced.
+  bool travel_day = 9;
+  // When the traveller finished the day (read side only; ignored by
+  // SaveTrip). Absent while unfinished.
+  google.protobuf.Timestamp completed_at = 10;
+  // The day's stop checks summed (read side only; ignored by SaveTrip).
+  // Absent when no stop on the day carries a check.
+  optional DayVerdict verdict = 11;
+}
+
+// TripLeg is travel between two consecutive places in a multi-city trip.
+message TripLeg {
+  string id = 1 [(buf.validate.field).string = {max_len: 100}];
+  string from_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string to_name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  double from_lat = 4 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double from_lon = 5 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  double to_lat = 6 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double to_lon = 7 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  double distance_km = 8 [(buf.validate.field).double = {gte: 0}];
+  int32 duration_mins = 9 [(buf.validate.field).int32 = {gte: 0}];
+  // The day at whose end this leg happens. 0 is the outbound leg from home.
+  int32 after_day = 10 [(buf.validate.field).int32 = {gte: 0}];
+  // "drive", "train", "bus" or "flight". An estimate from distance, not a schedule.
+  string mode = 11 [(buf.validate.field).string = {max_len: 40}];
+  optional string booking_url = 12 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+}
+
+// TripCity is one city of a multi-city trip, in visiting order, with the chat
+// session its places were generated in. Empty for a single-city trip.
+message TripCity {
+  string city_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string city_id = 2 [(buf.validate.field).string = {max_len: 100}];
+  // The child chat session this city was generated in; reopening the city's
+  // hotels, restaurants and activities goes through it.
+  string session_id = 3 [(buf.validate.field).string = {max_len: 100}];
+  int32 nights = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 30
+  }];
+  int32 order_index = 5 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+// TripStay is where the traveller sleeps in one city of the trip. Stays are
+// keyed by city name, not hung on TripCity, because a single-city trip keeps
+// its city on the draft and has no cities entries to hang one on.
+message TripStay {
+  string city_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string poi_id = 2 [(buf.validate.field).string.max_len = 100];
+  string name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  string star_rating = 4 [(buf.validate.field).string.max_len = 10];
+  optional string check_in = 5 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  optional string check_out = 6 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  // Shown to friends only when the trip shares details, like a stop's link.
+  optional string booking_url = 7 [(buf.validate.field).string = {
+    max_len: 2000
+    prefix: "https://"
+  }];
+  // Where the stay is. Set by the server from its own hotel or map data when
+  // it knows the place; a stay without them has no transport section.
+  optional double latitude = 8 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 9 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  string address = 10 [(buf.validate.field).string.max_len = 300];
+  // What the traveller said they would pay, in their own words ("385 euros
+  // with breakfast"). Loci never stores a quoted rate here.
+  optional string price_note = 11 [(buf.validate.field).string.max_len = 120];
+}
+
+// TransitMode is the kind of public transport a stop serves.
+enum TransitMode {
+  TRANSIT_MODE_UNSPECIFIED = 0;
+  TRANSIT_MODE_METRO = 1;
+  TRANSIT_MODE_TRAIN = 2;
+  TRANSIT_MODE_TRAM = 3;
+  TRANSIT_MODE_BUS = 4;
+  TRANSIT_MODE_FERRY = 5;
+}
+
+// TransitStop is a public transport stop near a stay, from OpenStreetMap. It
+// says what is there, not when it runs: Loci has no timetables.
+message TransitStop {
+  string name = 1 [(buf.validate.field).string.max_len = 200];
+  TransitMode mode = 2;
+  // Line names as mapped, e.g. "L3" or "V17". Empty when the map has none.
+  repeated string lines = 3 [(buf.validate.field).repeated = {max_items: 12}];
+  double latitude = 4;
+  double longitude = 5;
+  int32 distance_m = 6;
+  int32 walk_minutes = 7;
+  // False when walk_minutes is a straight-line estimate, not a routed walk.
+  bool routed = 8;
+}
+
+// DayStart is how a day begins from the stay: the walk to its first stop and
+// links that open the journey in a maps app's public transport mode.
+message DayStart {
+  string day_id = 1;
+  int32 day_number = 2;
+  string first_stop_name = 3;
+  int32 distance_m = 4;
+  int32 walk_minutes = 5;
+  bool routed = 6;
+  // "walk" or "transit": which one the distance suggests.
+  string suggested_mode = 7;
+  string google_directions_url = 8;
+  string apple_directions_url = 9;
+}
+
+// AirportConnection links the stay to the airport the trip flies into.
+message AirportConnection {
+  string airport_name = 1;
+  string iata = 2;
+  double distance_km = 3;
+  string google_directions_url = 4;
+  string apple_directions_url = 5;
+}
+
+enum StayTransportStatus {
+  STAY_TRANSPORT_STATUS_UNSPECIFIED = 0;
+  STAY_TRANSPORT_STATUS_READY = 1;
+  // The stay has no coordinates, so nothing can be measured from it.
+  STAY_TRANSPORT_STATUS_NO_COORDINATES = 2;
+  // The map data could not be reached; day_starts and links may still be set.
+  STAY_TRANSPORT_STATUS_UNAVAILABLE = 3;
+}
+
+// StayTransport is how to get around from one stay.
+message StayTransport {
+  string city_name = 1;
+  string stay_name = 2;
+  repeated TransitStop stops = 3;
+  repeated DayStart day_starts = 4;
+  optional AirportConnection airport = 5;
+  // When the stops were read from the map.
+  google.protobuf.Timestamp fetched_at = 6;
+  // Credit line for the map data, shown under the section.
+  string attribution = 7;
+  StayTransportStatus status = 8;
+}
+
+message GetStayTransportRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message GetStayTransportResponse {
+  StayTransport transport = 1;
+}
+
+enum FlightCabin {
+  FLIGHT_CABIN_UNSPECIFIED = 0;
+  FLIGHT_CABIN_ECONOMY = 1;
+  FLIGHT_CABIN_PREMIUM_ECONOMY = 2;
+  FLIGHT_CABIN_BUSINESS = 3;
+  FLIGHT_CABIN_FIRST = 4;
+}
+
+// FlightPlace is one end of a flight. iata is optional: Google Flights takes a
+// city name, and Skyscanner links are only built when both ends have one.
+message FlightPlace {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string iata = 2 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
+}
+
+// FlightLink is a prefilled search on a site that sells the ticket. The server
+// builds these; any a client sends are ignored.
+message FlightLink {
+  string provider = 1;
+  string label = 2;
+  string url = 3;
+  // sponsored is true when the URL carries an affiliate tag. Clients add
+  // rel="sponsored" and may label the link; untagged links stay plain.
+  bool sponsored = 4;
+}
+
+// FlightPlaceKind says whether a place option is one airport or a metro code
+// that covers several (LON, NYC).
+enum FlightPlaceKind {
+  FLIGHT_PLACE_KIND_UNSPECIFIED = 0;
+  FLIGHT_PLACE_KIND_AIRPORT = 1;
+  FLIGHT_PLACE_KIND_METRO = 2;
+}
+
+// FlightPlaceOption is an airport (or metro code) a traveller can pick as one
+// end of a flight search.
+message FlightPlaceOption {
+  string iata = 1 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
+  // Display name, e.g. "Humberto Delgado Airport" or "London (all airports)".
+  string name = 2 [(buf.validate.field).string.max_len = 200];
+  string city = 3 [(buf.validate.field).string.max_len = 200];
+  // ISO 3166-1 alpha-2.
+  string country_code = 4 [(buf.validate.field).string.max_len = 2];
+  FlightPlaceKind kind = 5;
+}
+
+// TripFlight is a flight the traveller chose. Loci never quotes a fare:
+// price_text is whatever the traveller typed, shown back to them as-is.
+message TripFlight {
+  // Assigned by the server on AddFlight.
+  string id = 1 [(buf.validate.field).string.max_len = 100];
+  FlightPlace origin = 2 [(buf.validate.field).required = true];
+  FlightPlace destination = 3 [(buf.validate.field).required = true];
+  string depart_date = 4 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  optional string return_date = 5 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  int32 passengers = 6 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 9
+  }];
+  FlightCabin cabin = 7;
+  // Server-built; ignored on the way in.
+  repeated FlightLink links = 8;
+  optional string carrier = 9 [(buf.validate.field).string.max_len = 100];
+  optional string flight_no = 10 [(buf.validate.field).string.max_len = 20];
+  optional string price_text = 11 [(buf.validate.field).string.max_len = 50];
+  optional string notes = 12 [(buf.validate.field).string.max_len = 1000];
+
+  option (buf.validate.message).cel = {
+    id: "trip_flight.return_after_depart"
+    message: "return_date must not be before depart_date"
+    expression: "!has(this.return_date) || this.return_date >= this.depart_date"
+  };
+}
+
+// TripDraft is the full editable trip. `version` powers optimistic concurrency /
+// merge-safe multi-device edits: SaveTrip rejects a write whose base version is
+// stale.
+message TripDraft {
+  // Empty on create — the server assigns identity (repository.SaveTrip treats a
+  // nil id as "new trip"). Requiring it made creating a trip impossible, which
+  // is the one thing every trip has to do first.
+  string id = 1 [(buf.validate.field).string = {max_len: 100}];
+  // Owner. Set on every trip the server returns. Ignored on SaveTrip, which
+  // takes the owner from the auth token, so a client may leave it empty.
+  string user_id = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {max_len: 100}
+  ];
+  optional string city_id = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  string city_name = 4 [(buf.validate.field).string = {max_len: 200}];
+  string title = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  TripConstraint constraints = 6;
+  repeated TripDay days = 7;
+  // Monotonic version; incremented server-side on every successful SaveTrip.
+  int64 version = 8 [(buf.validate.field).int64 = {gte: 0}];
+  // Travel between cities. Empty for a single-city trip. `city_name` above stays
+  // the primary city (titles, exports) even when the trip spans several.
+  repeated TripLeg legs = 12;
+  // The cities of a multi-city trip, in visiting order. Empty for a
+  // single-city trip, whose city is city_name above.
+  repeated TripCity cities = 13;
+  // Session that generated the initial draft, if any.
+  optional string source_session_id = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  // Set on every trip the server returns. Ignored on SaveTrip, which stamps
+  // both itself, so a client creating a trip may leave them unset. (Requiring
+  // them rejected every create that did not invent a timestamp.)
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  // Who besides the owner may open the trip. Set with SetTripVisibility;
+  // SaveTrip ignores it.
+  TripVisibility visibility = 14;
+  // The share code, once the trip has been shared by link. Owner reads only.
+  string share_code = 15 [(buf.validate.field).string.max_len = 50];
+  // The owner, set when someone other than the owner reads the trip.
+  loci.social.PublicUser owner = 16;
+  // The trip this one was copied from with CopyTrip, if any.
+  optional string copied_from_trip_id = 17 [(buf.validate.field).string.max_len = 100];
+  // The trip's plan: dates, where it sleeps and its flights. SaveTrip neither
+  // reads nor writes these; SetTripDates, SetStay/ClearStay and
+  // AddFlight/RemoveFlight own them, so a client that predates them cannot
+  // wipe them by saving.
+  optional string start_date = 18 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  optional string end_date = 19 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  repeated TripStay stays = 20;
+  repeated TripFlight flights = 21;
+  // The caller's role on the trip. OWNER on the owner's own reads; set for
+  // members on GetTrip. UNSPECIFIED on shared and friend reads.
+  TripRole viewer_role = 22;
+  // The owner and the trip's members, on GetTrip when the trip has members.
+  repeated TripMember members = 23;
+  // Whether co-planners may apply suggestions themselves, not only the
+  // owner. Set with SetTripPlanningRules; on the owner's and members' reads.
+  bool co_planners_may_apply = 24;
+  // When the trip was kept, with SetTripKept. Null means the trip is a draft.
+  // Read only: SaveTrip ignores it.
+  optional google.protobuf.Timestamp saved_at = 25;
+  // When the trip was first finished: every day with stops finished. It stays
+  // when the trip is edited afterwards, even when a new day or stop is left
+  // to see. Absent until then. Read only; SaveTrip ignores it.
+  optional google.protobuf.Timestamp finished_at = 26;
+  // Separate visits in which stops of this trip were walked: walking days
+  // fewer than 5 days apart are one visit. Stops marked from travel history
+  // do not count. 0 when nothing was walked. Read only; SaveTrip ignores it.
+  int32 walk_visits = 27 [(buf.validate.field).int32.gte = 0];
+}
+
+// TripSnapshot is an immutable point-in-time copy of a trip, written on each
+// save so a device can reconcile against a known base version.
+message TripSnapshot {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string trip_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int64 version = 3 [(buf.validate.field).int64 = {gte: 0}];
+  TripDraft trip = 4 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp created_at = 5 [(buf.validate.field).required = true];
+}
+
+// PackingCategory groups suggestions so a long list stays scannable.
+enum PackingCategory {
+  PACKING_CATEGORY_UNSPECIFIED = 0;
+  PACKING_CATEGORY_ESSENTIALS = 1;
+  PACKING_CATEGORY_CLOTHING = 2;
+  PACKING_CATEGORY_WEATHER = 3;
+  PACKING_CATEGORY_TECH = 4;
+  PACKING_CATEGORY_HEALTH = 5;
+  PACKING_CATEGORY_TRAVEL = 6;
+  PACKING_CATEGORY_ACTIVITY = 7;
+}
+
+// PackingSuggestion is one suggested item, with the reason this trip earned it.
+// The reason is not decoration: a suggestion the user cannot evaluate is noise,
+// and they need enough to disagree with it.
+message PackingSuggestion {
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  PackingCategory category = 2 [(buf.validate.field).enum = {defined_only: true}];
+  // Empty for universal essentials, which need no justification.
+  string reason = 3 [(buf.validate.field).string = {max_len: 500}];
+  // Things it would be genuinely bad to forget, so a client can lead with them.
+  bool essential = 4;
+}
+
+// SuggestPackingRequest asks what to pack for a saved trip.
+message SuggestPackingRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// SuggestPackingResponse carries the suggestions and how they were derived.
+message SuggestPackingResponse {
+  repeated PackingSuggestion suggestions = 1;
+  // True when any city's forecast was a stub rather than real provider data, so
+  // the client can label weather-driven items as estimated.
+  bool weather_is_estimated = 2;
+  // False when no forecast was available at all; weather-driven suggestions are
+  // then absent rather than guessed.
+  bool used_forecast = 3;
+}
+
+// ---- Checklists ----
+//
+// A trip's checklist (packing items and expenses) is versioned independently of
+// TripDraft.version: ticking an item never conflicts with a stop edit, and the
+// checklist RPCs take no base_version. Item ids are minted by the client so an
+// offline edit can be replayed, and UpsertChecklistItem is idempotent on
+// (trip_id, id). The server caps a trip at 500 items.
+
+// ChecklistItemKind says which list an item belongs to.
+enum ChecklistItemKind {
+  CHECKLIST_ITEM_KIND_UNSPECIFIED = 0;
+  CHECKLIST_ITEM_KIND_PACKING = 1;
+  CHECKLIST_ITEM_KIND_EXPENSE = 2;
+}
+
+// ChecklistItem is one packing item or one expense on a trip.
+message ChecklistItem {
+  // Client-generated UUID; the upsert key together with the trip id.
+  string id = 1 [(buf.validate.field).string = {uuid: true}];
+  ChecklistItemKind kind = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string text = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  bool done = 4;
+  // Expense amount in the currency's minor unit (cents). Zero for packing items.
+  int64 amount_minor = 5 [(buf.validate.field).int64 = {gte: 0}];
+  // ISO 4217 code (e.g. "EUR"). Empty is allowed, and is the norm for packing
+  // items; clients default expenses to the trip's or the user's currency.
+  string currency = 6 [(buf.validate.field).string = {pattern: "^([A-Z]{3})?$"}];
+  // Display order within its kind (0-based).
+  int32 position = 7 [(buf.validate.field).int32 = {gte: 0}];
+  // Server-set on every write; ignored on input.
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message GetTripChecklistRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message GetTripChecklistResponse {
+  repeated ChecklistItem items = 1;
+  // Packing suggestions the user dismissed, lowercased and trimmed, so a client
+  // can hide them from SuggestPacking's output.
+  repeated string dismissed_suggestions = 2;
+}
+
+message UpsertChecklistItemRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  ChecklistItem item = 2 [(buf.validate.field).required = true];
+}
+
+message DeleteChecklistItemRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string item_id = 2 [(buf.validate.field).string = {uuid: true}];
+}
+
+message DeleteChecklistItemResponse {}
+
+message DismissPackingSuggestionRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // The suggestion's text as shown; stored lowercased and trimmed.
+  string text = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+}
+
+message DismissPackingSuggestionResponse {}
+
+// ---- Requests / responses ----
+
+message SaveTripRequest {
+  // The full trip to upsert. For a new trip, id may be empty (server assigns).
+  TripDraft trip = 1 [(buf.validate.field).required = true];
+  // base_version is the version the client last read; the server rejects the
+  // write with FailedPrecondition if the stored version has moved past it.
+  int64 base_version = 2 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message GetTripRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// TripListFilter narrows ListTrips.
+enum TripListFilter {
+  // Every non-deleted trip.
+  TRIP_LIST_FILTER_UNSPECIFIED = 0;
+  // Only trips that were kept (saved_at set).
+  TRIP_LIST_FILTER_KEPT = 1;
+  // Only trips that were not kept (saved_at null).
+  TRIP_LIST_FILTER_DRAFTS = 2;
+  // Deleted trips, for restoring. Owner only; ignores include_member.
+  TRIP_LIST_FILTER_DELETED = 3;
+}
+
+message ListTripsRequest {
+  loci.common.PaginationRequest pagination = 1 [(buf.validate.field).required = true];
+  // Also list trips the caller is a member of, each with viewer_role set.
+  bool include_member = 2;
+  TripListFilter filter = 3;
+}
+
+message ListTripsResponse {
+  repeated TripDraft trips = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+
+message ShareTripRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  bool is_public = 2;
+}
+
+message SetTripVisibilityRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  TripVisibility visibility = 2 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Include stop notes and booking links in what others see.
+  bool share_details = 3;
+}
+
+message SetTripVisibilityResponse {
+  TripVisibility visibility = 1;
+  // Empty for PRIVATE.
+  string share_code = 2 [(buf.validate.field).string.max_len = 50];
+  string share_url = 3 [(buf.validate.field).string.max_len = 2048];
+}
+
+message GetSharedTripRequest {
+  string share_code = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+}
+
+message GetFriendTripRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ListFriendTripsRequest {
+  loci.common.PaginationRequest pagination = 1 [(buf.validate.field).required = true];
+}
+
+message ListUserTripsRequest {
+  string user_id = 1 [(buf.validate.field).string.uuid = true];
+  loci.common.PaginationRequest pagination = 2 [(buf.validate.field).required = true];
+}
+
+message CopyTripRequest {
+  oneof source {
+    option (buf.validate.oneof).required = true;
+    string trip_id = 1 [(buf.validate.field).string.uuid = true];
+    string share_code = 2 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 50
+    }];
+  }
+}
+
+message CopyTripResponse {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message ShareTripResponse {
+  string share_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string share_url = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+}
+
+message ReorderStopsRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string day_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Stop ids in their new order.
+  repeated string ordered_stop_ids = 3 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 100
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  int64 base_version = 4 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message RenameStopRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string stop_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  int64 base_version = 4 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message EditStopDurationRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string stop_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional int32 start_minute = 3 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 1440
+    }
+  }];
+  int32 duration_minutes = 4 [(buf.validate.field).int32 = {gte: 0}];
+  int64 base_version = 5 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message SetConstraintRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  TripConstraint constraints = 2 [(buf.validate.field).required = true];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+// SetTripDatesRequest dates the trip and stamps each day: day N falls on
+// start_date + N - 1. Days are never added or removed; when the day count and
+// the span differ, the client offers to re-plan.
+message SetTripDatesRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string start_date = 2 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  string end_date = 3 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  int64 base_version = 4 [(buf.validate.field).int64 = {gte: 0}];
+
+  option (buf.validate.message).cel = {
+    id: "set_trip_dates.end_after_start"
+    message: "end_date must not be before start_date"
+    expression: "this.end_date >= this.start_date"
+  };
+}
+
+message SetStayRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  TripStay stay = 2 [(buf.validate.field).required = true];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message ClearStayRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message AddFlightRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  TripFlight flight = 2 [(buf.validate.field).required = true];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message RemoveFlightRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string flight_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+// BuildFlightLinksRequest is the manual flight form's search: no trip, no
+// write, just the links the server would attach on AddFlight.
+message BuildFlightLinksRequest {
+  FlightPlace origin = 1 [(buf.validate.field).required = true];
+  FlightPlace destination = 2 [(buf.validate.field).required = true];
+  string depart_date = 3 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  optional string return_date = 4 [(buf.validate.field).string.pattern = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"];
+  int32 passengers = 5 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 9
+  }];
+  FlightCabin cabin = 6;
+
+  option (buf.validate.message).cel = {
+    id: "build_flight_links.return_after_depart"
+    message: "return_date must not be before depart_date"
+    expression: "!has(this.return_date) || this.return_date >= this.depart_date"
+  };
+}
+
+message BuildFlightLinksResponse {
+  repeated FlightLink links = 1;
+}
+
+// SearchAirportsRequest is the flight form's "where from / to" autocomplete,
+// matched on IATA code, city or airport name, ignoring case and accents.
+message SearchAirportsRequest {
+  string query = 1 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 100
+  }];
+  // At most this many options; 0 means 8.
+  int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 20
+  }];
+}
+
+message SearchAirportsResponse {
+  repeated FlightPlaceOption options = 1;
+}
+
+// ResolveFlightDestinationRequest asks for the airport a city's flight search
+// should land at. Country and coordinates tell same-name cities apart.
+message ResolveFlightDestinationRequest {
+  string city = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string country_code = 2 [(buf.validate.field).string.pattern = "^([A-Za-z]{2})?$"];
+  optional double latitude = 3 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 4 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+// ResolveFlightDestinationResponse leaves destination unset when no airport
+// matches; the client then searches by city name.
+message ResolveFlightDestinationResponse {
+  optional FlightPlaceOption destination = 1;
+}
+
+message AddStopRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string day_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  TripStop stop = 3 [(buf.validate.field).required = true];
+  int64 base_version = 4 [(buf.validate.field).int64 = {gte: 0}];
+  // Insert the new stop directly after this one, which must be on day_id.
+  // Unset appends to the end of the day. stop.order_index is ignored either
+  // way: the server numbers the day.
+  optional string after_stop_id = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// MoveStopRequest moves one stop to a position on any day of the same trip,
+// including the day it is already on.
+message MoveStopRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string stop_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string to_day_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // 0-based position on to_day_id after the move. A value past the end of the
+  // day puts the stop last.
+  int32 to_index = 4 [(buf.validate.field).int32 = {gte: 0}];
+  int64 base_version = 5 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+// FixReason is why the traveller asked to fix their day.
+enum FixReason {
+  FIX_REASON_UNSPECIFIED = 0;
+  FIX_REASON_RUNNING_LATE = 1;
+  FIX_REASON_RAINING = 2;
+  FIX_REASON_CLOSED = 3;
+  FIX_REASON_CUT_ONE = 4;
+}
+
+// FixChangeKind is what a fix did to one stop.
+enum FixChangeKind {
+  FIX_CHANGE_KIND_UNSPECIFIED = 0;
+  FIX_CHANGE_KIND_RETIMED = 1;
+  FIX_CHANGE_KIND_MOVED_DAY = 2;
+  FIX_CHANGE_KIND_REPLACED = 3;
+  FIX_CHANGE_KIND_SKIPPED = 4;
+  FIX_CHANGE_KIND_REORDERED = 5;
+}
+
+// FixChange is one change a fix made to a stop.
+message FixChange {
+  FixChangeKind kind = 1;
+  string stop_id = 2;
+  string stop_name = 3;
+  // Minutes from local midnight; unset when the stop had no time.
+  optional int32 from_start_minute = 4;
+  // Minutes from local midnight; unset when the stop had no time.
+  int32 to_start_minute = 5;
+  // Unset when unchanged or unknown.
+  int32 from_duration_minutes = 6;
+  // Unset when unchanged or unknown.
+  int32 to_duration_minutes = 7;
+  string to_day_id = 8;
+  int32 to_day_number = 9;
+  string new_stop_id = 10;
+  string new_stop_name = 11;
+  bool hours_unverified = 12;
+  string why = 13;
+}
+
+message FixDayRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  string day_id = 2 [(buf.validate.field).string.uuid = true];
+  FixReason reason = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Omit when the fix does not target a stop; an explicit empty string is rejected.
+  optional string stop_id = 4 [(buf.validate.field).string.uuid = true];
+  // Read once at the tap, never stored or logged.
+  optional double latitude = 5 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 6 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  string timezone = 7 [(buf.validate.field).string = {max_len: 64}];
+  int64 base_version = 8 [(buf.validate.field).int64 = {gte: 0}];
+  string request_id = 9 [(buf.validate.field).string = {max_len: 64}];
+}
+
+message FixDayResponse {
+  TripDraft trip = 1;
+  repeated FixChange changes = 2;
+  string summary = 3;
+  int64 prior_version = 4;
+  int64 applied_version = 5;
+  bool nothing_to_do = 6;
+  optional DayFinish finish = 7;
+}
+
+// DayFinish has the same meaning as the fields of the same names on
+// MarkStopResponse.
+message DayFinish {
+  int32 points_awarded = 1;
+  bool day_finished = 2;
+  bool trip_finished = 3;
+  repeated loci.achievement.Achievement unlocked = 4;
+}
+
+// GetTripForSessionRequest asks for the trip that was built from a chat
+// session, so an itinerary opened by its session can be edited as that trip.
+message GetTripForSessionRequest {
+  string session_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RemoveStopRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string stop_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+message ReplaceStopRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string stop_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  TripStop replacement = 3 [(buf.validate.field).required = true];
+  int64 base_version = 4 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+// SetTripKeptRequest keeps a trip (kept = true) or turns it back into a draft.
+message SetTripKeptRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  bool kept = 2;
+}
+
+message RenameTripRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 base_version = 2 [(buf.validate.field).int64 = {gte: 0}];
+  string title = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+}
+
+message DeleteTripRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteTripResponse {}
+
+message RestoreDeletedTripRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// AddDayRequest adds an empty day after after_day_id, or at the end when it is
+// not set.
+message AddDayRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 base_version = 2 [(buf.validate.field).int64 = {gte: 0}];
+  optional string after_day_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+message RemoveDayRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 base_version = 2 [(buf.validate.field).int64 = {gte: 0}];
+  string day_id = 3 [(buf.validate.field).string.uuid = true];
+}
+
+// SetStopNoteRequest sets the traveller's note on a stop. An empty note clears it.
+message SetStopNoteRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 base_version = 2 [(buf.validate.field).int64 = {gte: 0}];
+  string stop_id = 3 [(buf.validate.field).string.uuid = true];
+  string note = 4 [(buf.validate.field).string = {max_len: 2000}];
+}
+
+message SetStopLockedRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 base_version = 2 [(buf.validate.field).int64 = {gte: 0}];
+  string stop_id = 3 [(buf.validate.field).string.uuid = true];
+  bool locked = 4;
+}
+
+// RoutePosition is a point on the map.
+message RoutePosition {
+  double latitude = 1 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 2 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+// RoutePoint is one stop to put in order.
+message RoutePoint {
+  // The caller's own id for the stop, returned in ordered_ids. Unique within
+  // the request.
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // Absent when nothing says where the stop is. It then keeps its place in the
+  // order, as if fixed, and adds nothing to the distances.
+  RoutePosition position = 2;
+  // Keep this stop's place in the order: locked, done, skipped, or planned for
+  // a set time.
+  bool fixed = 3;
+}
+
+message SuggestStopOrderRequest {
+  // The day's stops in their current order.
+  repeated RoutePoint points = 1 [(buf.validate.field).repeated = {
+    min_items: 2
+    max_items: 25
+  }];
+  // Where the day starts: the traveller, or their hotel. Absent starts the
+  // route at its first stop, whichever one that turns out to be.
+  RoutePosition origin = 2;
+  // Where the day should end, when that matters.
+  RoutePosition end = 3;
+}
+
+message SuggestStopOrderResponse {
+  // Every id of the request, once each, in the suggested order. The same order
+  // as the request when nothing shorter was found.
+  repeated string ordered_ids = 1;
+  // Straight-line length of the route in the order sent, and as suggested.
+  // For comparing the two, not for showing as a walking distance.
+  double before_meters = 2 [(buf.validate.field).double = {gte: 0}];
+  double after_meters = 3 [(buf.validate.field).double = {gte: 0}];
+}
+
+// TripVersion is one entry in a trip's version history.
+message TripVersion {
+  int64 version = 1;
+  google.protobuf.Timestamp created_at = 2;
+  // What wrote this version, e.g. "save" or "restore".
+  string source = 3;
+  // A one-line description of what the version holds.
+  string summary = 4;
+}
+
+message ListTripVersionsRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  loci.common.PaginationRequest pagination = 2 [(buf.validate.field).required = true];
+}
+
+message ListTripVersionsResponse {
+  repeated TripVersion versions = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+
+message GetTripVersionRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 version = 2 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+// RestoreTripVersionRequest makes an earlier version the current one, as a new
+// version on top of base_version.
+message RestoreTripVersionRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  int64 version = 2 [(buf.validate.field).int64 = {gte: 0}];
+  int64 base_version = 3 [(buf.validate.field).int64 = {gte: 0}];
+}
+
+// ExportFormat selects the export artifact.
+enum ExportFormat {
+  EXPORT_FORMAT_UNSPECIFIED = 0;
+  EXPORT_FORMAT_ICS = 1;
+  EXPORT_FORMAT_PDF = 2;
+  EXPORT_FORMAT_MARKDOWN = 3; // Premium — full itinerary as Markdown
+}
+
+message ExportTripRequest {
+  string trip_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  ExportFormat format = 2 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message ExportTripResponse {
+  bytes data = 1 [(buf.validate.field).bytes = {max_len: 10485760}]; // 10MB cap
+  string content_type = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string filename = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+}
+
+// TripService persists and mutates editable day-by-day trips. All mutations that
+// take base_version enforce optimistic concurrency and return the updated
+// TripDraft (or affected sub-entity) with the bumped version.
+service TripService {
+  rpc SaveTrip(SaveTripRequest) returns (TripDraft);
+  // GetTrip opens one of the caller's trips, or a trip the caller is a
+  // member of (with viewer_role and members set). Anything else is NotFound.
+  rpc GetTrip(GetTripRequest) returns (TripDraft);
+  // The caller's own trip built from a chat session: the session itself, or a
+  // city of a multi-city trip. NOT_FOUND when the session has no trip of
+  // theirs. When a session has produced more than one, the most recently
+  // updated wins.
+  rpc GetTripForSession(GetTripForSessionRequest) returns (TripDraft);
+  rpc ListTrips(ListTripsRequest) returns (ListTripsResponse);
+  // SetTripKept keeps a trip, or turns it back into a draft. Owner only.
+  rpc SetTripKept(SetTripKeptRequest) returns (TripDraft);
+  // RenameTrip changes the trip's title. Takes base_version.
+  rpc RenameTrip(RenameTripRequest) returns (TripDraft);
+  // DeleteTrip soft-deletes a trip. Owner only; undo with RestoreDeletedTrip.
+  rpc DeleteTrip(DeleteTripRequest) returns (DeleteTripResponse);
+  // RestoreDeletedTrip brings back a trip deleted with DeleteTrip.
+  rpc RestoreDeletedTrip(RestoreDeletedTripRequest) returns (TripDraft);
+  // AddDay adds an empty day after after_day_id, or at the end.
+  rpc AddDay(AddDayRequest) returns (TripDraft);
+  rpc RemoveDay(RemoveDayRequest) returns (TripDraft);
+  // SetStopNote sets the traveller's own note on a stop (TripStop.user_note).
+  rpc SetStopNote(SetStopNoteRequest) returns (TripDraft);
+  // SetStopLocked sets whether a stop keeps its place when an order is
+  // suggested (TripStop.locked).
+  rpc SetStopLocked(SetStopLockedRequest) returns (TripDraft);
+  // SuggestStopOrder finds a shorter order for a day's stops. It only answers:
+  // nothing is read from or written to a trip. Accept it with ReorderStops.
+  rpc SuggestStopOrder(SuggestStopOrderRequest) returns (SuggestStopOrderResponse);
+  // Version history of a trip.
+  rpc ListTripVersions(ListTripVersionsRequest) returns (ListTripVersionsResponse);
+  rpc GetTripVersion(GetTripVersionRequest) returns (TripDraft);
+  rpc RestoreTripVersion(RestoreTripVersionRequest) returns (TripDraft);
+  // ShareTrip is the old sharing call: is_public = true sets LINK visibility,
+  // false sets PRIVATE. Use SetTripVisibility.
+  rpc ShareTrip(ShareTripRequest) returns (ShareTripResponse) {
+    option deprecated = true;
+  }
+  // SetTripVisibility sets who may open the trip and returns its share link
+  // (minted on first use; empty for PRIVATE).
+  rpc SetTripVisibility(SetTripVisibilityRequest) returns (SetTripVisibilityResponse);
+  // GetSharedTrip opens a trip by its share code. Accepts anonymous callers.
+  // PRIVATE trips, and trips whose owner blocked the caller, are NotFound.
+  // Stop notes and booking links are left out unless the owner opted in.
+  rpc GetSharedTrip(GetSharedTripRequest) returns (TripDraft);
+  // GetFriendTrip opens another user's trip by id when the caller may see it
+  // (FRIENDS for a friend, or PUBLIC); otherwise NotFound.
+  rpc GetFriendTrip(GetFriendTripRequest) returns (TripDraft);
+  // ListFriendTrips is the caller's feed: trips friends shared as FRIENDS or
+  // PUBLIC, most recently updated first.
+  rpc ListFriendTrips(ListFriendTripsRequest) returns (ListTripsResponse);
+  // ListUserTrips lists the trips of one user that the caller may see.
+  rpc ListUserTrips(ListUserTripsRequest) returns (ListTripsResponse);
+  // CopyTrip saves a trip the caller may see as a new trip of their own,
+  // private, with copied_from_trip_id set. Later changes to the source do
+  // not touch the copy.
+  rpc CopyTrip(CopyTripRequest) returns (CopyTripResponse);
+  rpc ReorderStops(ReorderStopsRequest) returns (TripDraft);
+  rpc RenameStop(RenameStopRequest) returns (TripDraft);
+  rpc EditStopDuration(EditStopDurationRequest) returns (TripDraft);
+  rpc SetConstraint(SetConstraintRequest) returns (TripDraft);
+  rpc AddStop(AddStopRequest) returns (TripDraft);
+  rpc RemoveStop(RemoveStopRequest) returns (TripDraft);
+  // Moves a stop within its day or to another day of the trip.
+  rpc MoveStop(MoveStopRequest) returns (TripDraft);
+  // Fixes the rest of a day after a disruption (running late, rain, a closed
+  // stop, or one stop too many).
+  rpc FixDay(FixDayRequest) returns (FixDayResponse);
+  rpc ReplaceStop(ReplaceStopRequest) returns (TripDraft);
+  // The trip's plan. Each takes base_version and answers FailedPrecondition
+  // when it is stale, like the stop edits above.
+  rpc SetTripDates(SetTripDatesRequest) returns (TripDraft);
+  rpc SetStay(SetStayRequest) returns (TripDraft);
+  rpc ClearStay(ClearStayRequest) returns (TripDraft);
+  // GetStayTransport is how to get around from the stay in one city: nearby
+  // public transport stops, the walk to each day's first stop, and links
+  // into a maps app. For anyone who may open the trip. A city with no stay
+  // is NotFound.
+  rpc GetStayTransport(GetStayTransportRequest) returns (GetStayTransportResponse);
+  rpc AddFlight(AddFlightRequest) returns (TripDraft);
+  rpc RemoveFlight(RemoveFlightRequest) returns (TripDraft);
+  rpc BuildFlightLinks(BuildFlightLinksRequest) returns (BuildFlightLinksResponse);
+  // SearchAirports is the flight form's airport autocomplete.
+  rpc SearchAirports(SearchAirportsRequest) returns (SearchAirportsResponse);
+  // ResolveFlightDestination picks the airport (or metro code) for a city.
+  rpc ResolveFlightDestination(ResolveFlightDestinationRequest) returns (ResolveFlightDestinationResponse);
+  rpc ExportTrip(ExportTripRequest) returns (ExportTripResponse);
+  // SuggestPacking derives a packing list from the trip: its length, its cities'
+  // forecasts, the driving between them, and the traveller's stated interests.
+  rpc SuggestPacking(SuggestPackingRequest) returns (SuggestPackingResponse);
+  // GetTripChecklist returns the trip's packing items, expenses and dismissed
+  // packing suggestions. Other users' trips are NotFound.
+  rpc GetTripChecklist(GetTripChecklistRequest) returns (GetTripChecklistResponse);
+  // UpsertChecklistItem creates or replaces an item by (trip_id, item.id).
+  // Adding a 501st item is ResourceExhausted.
+  rpc UpsertChecklistItem(UpsertChecklistItemRequest) returns (ChecklistItem);
+  // DeleteChecklistItem removes an item; deleting a missing item succeeds.
+  rpc DeleteChecklistItem(DeleteChecklistItemRequest) returns (DeleteChecklistItemResponse);
+  // DismissPackingSuggestion hides a suggestion from this trip's checklist.
+  rpc DismissPackingSuggestion(DismissPackingSuggestionRequest) returns (DismissPackingSuggestionResponse);
+
+  // Planning together. CreateTripInvite (owner only) returns the trip's live
+  // invite for that role, minting one when there is none.
+  rpc CreateTripInvite(CreateTripInviteRequest) returns (TripInvite);
+  // GetTripInvite previews an invite. Accepts anonymous callers. An unknown
+  // code is NotFound; an expired, revoked or used-up one has joinable false.
+  rpc GetTripInvite(GetTripInviteRequest) returns (TripInvitePreview);
+  // AcceptTripInvite joins the trip with the invite's role and makes the
+  // caller and the owner friends. Joining again is a no-op that keeps the
+  // existing role. A dead invite is FailedPrecondition; too many accepts in
+  // an hour is ResourceExhausted.
+  rpc AcceptTripInvite(AcceptTripInviteRequest) returns (AcceptTripInviteResponse);
+  // RevokeTripInvite stops an invite from working (owner only).
+  rpc RevokeTripInvite(RevokeTripInviteRequest) returns (RevokeTripInviteResponse);
+  // ListTripMembers lists the owner and members, for anyone on the trip.
+  rpc ListTripMembers(ListTripMembersRequest) returns (ListTripMembersResponse);
+  // RemoveTripMember takes someone off the trip: the owner removes anyone,
+  // a member removes only themselves.
+  rpc RemoveTripMember(RemoveTripMemberRequest) returns (RemoveTripMemberResponse);
+  // SetTripPlanningRules sets how members may change the trip (owner only).
+  rpc SetTripPlanningRules(SetTripPlanningRulesRequest) returns (SetTripPlanningRulesResponse);
+
+  // Trip comments, for the owner and members. AddTripComment is
+  // ResourceExhausted past 60 an hour; a viewer may comment too.
+  rpc AddTripComment(AddTripCommentRequest) returns (TripComment);
+  rpc ListTripComments(ListTripCommentsRequest) returns (ListTripCommentsResponse);
+  // DeleteTripComment: the author, or the trip's owner. Deleting a missing
+  // comment is NotFound.
+  rpc DeleteTripComment(DeleteTripCommentRequest) returns (DeleteTripCommentResponse);
+  // ReportTripComment flags a comment for moderation and hides it from the
+  // reporter at once; three reporters hide it from everyone. Reporting again
+  // replaces the reason. Reporting your own comment is InvalidArgument.
+  rpc ReportTripComment(ReportTripCommentRequest) returns (ReportTripCommentResponse);
+  // Moderation (admins only; PermissionDenied otherwise).
+  rpc ListReportedTripComments(ListReportedTripCommentsRequest) returns (ListReportedTripCommentsResponse);
+  rpc ResolveTripCommentReport(ResolveTripCommentReportRequest) returns (ResolveTripCommentReportResponse);
+}

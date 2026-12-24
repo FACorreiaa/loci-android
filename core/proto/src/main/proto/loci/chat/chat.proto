@@ -1,0 +1,1532 @@
+syntax = "proto3";
+
+package loci.chat;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.chat";
+option java_outer_classname = "ChatProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/chat/hotel_report.proto";
+import "loci/city/city.proto";
+import "loci/common/common.proto";
+import "loci/gastronomy/gastronomy.proto";
+import "loci/poi/poi.proto";
+import "loci/profile/profile.proto";
+import "loci/social/social.proto";
+import "loci/trip/trip.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/chat;chat";
+
+// Enums for chat types
+enum MessageRole {
+  MESSAGE_ROLE_UNSPECIFIED = 0;
+  MESSAGE_ROLE_USER = 1;
+  MESSAGE_ROLE_ASSISTANT = 2;
+  MESSAGE_ROLE_SYSTEM = 3;
+}
+
+enum MessageType {
+  MESSAGE_TYPE_UNSPECIFIED = 0;
+  MESSAGE_TYPE_INITIAL_REQUEST = 1;
+  MESSAGE_TYPE_MODIFICATION_REQUEST = 2;
+  MESSAGE_TYPE_RESPONSE = 3;
+  MESSAGE_TYPE_CLARIFICATION = 4;
+  MESSAGE_TYPE_ITINERARY_RESPONSE = 5;
+  MESSAGE_TYPE_ERROR = 6;
+}
+
+enum SessionStatus {
+  SESSION_STATUS_UNSPECIFIED = 0;
+  SESSION_STATUS_ACTIVE = 1;
+  SESSION_STATUS_EXPIRED = 2;
+  SESSION_STATUS_CLOSED = 3;
+}
+
+enum IntentType {
+  INTENT_TYPE_UNSPECIFIED = 0;
+  INTENT_TYPE_INITIAL_REQUEST = 1;
+  INTENT_TYPE_ADD_POI = 2;
+  INTENT_TYPE_REMOVE_POI = 3;
+  INTENT_TYPE_MODIFY_ITINERARY = 4;
+  INTENT_TYPE_CHANGE_PREFERENCES = 5;
+  INTENT_TYPE_ASK_QUESTION = 6;
+  INTENT_TYPE_CLARIFICATION = 7;
+  INTENT_TYPE_PROVIDE_FEEDBACK = 8;
+  INTENT_TYPE_CHIT_CHAT = 9;
+  INTENT_TYPE_GET_POI_DETAILS = 10;
+  INTENT_TYPE_FIND_HOTELS = 11;
+  INTENT_TYPE_FIND_RESTAURANTS = 12;
+  INTENT_TYPE_REPLACE_POI = 13;
+  INTENT_TYPE_CHANGE_DATE = 14;
+  INTENT_TYPE_CHANGE_LOCATION = 15;
+  INTENT_TYPE_SORT_ITINERARY = 16;
+}
+
+enum DomainType {
+  DOMAIN_TYPE_UNSPECIFIED = 0;
+  DOMAIN_TYPE_GENERAL = 1;
+  DOMAIN_TYPE_ACCOMMODATION = 2;
+  DOMAIN_TYPE_DINING = 3;
+  DOMAIN_TYPE_ACTIVITIES = 4;
+  DOMAIN_TYPE_ITINERARY = 5;
+  DOMAIN_TYPE_TRANSPORT = 6;
+  // A city's typical food ("gastronomy in Madeira", "food in Porto"): the
+  // stream carries a GASTRONOMY event rather than a place list.
+  DOMAIN_TYPE_GASTRONOMY = 7;
+}
+
+// StreamEventType is the typed discriminator for a StreamEvent. It replaces the
+// old free-form string `type` field. The concrete payload (when present) is
+// carried in StreamEvent.payload and its oneof case matches this enum.
+enum StreamEventType {
+  STREAM_EVENT_TYPE_UNSPECIFIED = 0;
+  STREAM_EVENT_TYPE_START = 1;
+  STREAM_EVENT_TYPE_TOKEN = 2; // incremental text token
+  STREAM_EVENT_TYPE_PARTIAL = 3; // partial/accumulated text snapshot
+  STREAM_EVENT_TYPE_CITY_DATA = 4;
+  STREAM_EVENT_TYPE_ITINERARY = 5;
+  STREAM_EVENT_TYPE_GENERAL_POIS = 6;
+  STREAM_EVENT_TYPE_HOTELS = 7;
+  STREAM_EVENT_TYPE_RESTAURANTS = 8;
+  STREAM_EVENT_TYPE_ACTIVITIES = 9;
+  STREAM_EVENT_TYPE_PROGRESS = 10;
+  STREAM_EVENT_TYPE_ERROR = 11;
+  STREAM_EVENT_TYPE_COMPLETE = 12;
+  STREAM_EVENT_TYPE_ROUTE = 13;
+  STREAM_EVENT_TYPE_GASTRONOMY = 14;
+  STREAM_EVENT_TYPE_ACTION_PROPOSAL = 15;
+  STREAM_EVENT_TYPE_ACCESSIBLE_ROUTE = 16;
+  STREAM_EVENT_TYPE_HOTEL_COMPARISON = 17;
+  // Only sent to a client that listed CLIENT_CAPABILITY_TRIP_EDIT.
+  STREAM_EVENT_TYPE_TRIP_EDIT = 18;
+  STREAM_EVENT_TYPE_TRIP_PICK = 19;
+}
+
+// LlmInteraction represents an interaction with the LLM
+message LlmInteraction {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string session_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string user_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string profile_id = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional string city_name = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  string prompt = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  bytes request_payload = 7 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 1048576 // 1MB limit
+  }];
+  string response_text = 8 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 16000
+  }];
+  bytes response_payload = 9 [(buf.validate.field).bytes = {
+    min_len: 1
+    max_len: 2097152 // 2MB limit
+  }];
+  string model_used = 10 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 prompt_tokens = 11 [(buf.validate.field).int32 = {gte: 0}];
+  int32 completion_tokens = 12 [(buf.validate.field).int32 = {gte: 0}];
+  int32 total_tokens = 13 [(buf.validate.field).int32 = {gte: 0}];
+  int32 latency_ms = 14 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp timestamp = 15 [(buf.validate.field).required = true];
+  optional double latitude = 16 [(buf.validate.field) = {
+    double: {
+      gte: -90
+      lte: 90
+    }
+  }];
+  optional double longitude = 17 [(buf.validate.field) = {
+    double: {
+      gte: -180
+      lte: 180
+    }
+  }];
+  optional double distance = 18 [(buf.validate.field) = {
+    double: {gte: 0}
+  }];
+}
+
+// ConversationMessage represents a single message in a conversation
+message ConversationMessage {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  MessageRole role = 2 [(buf.validate.field).enum = {defined_only: true}];
+  string content = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  MessageType message_type = 4 [(buf.validate.field).enum = {defined_only: true}];
+  google.protobuf.Timestamp timestamp = 5 [(buf.validate.field).required = true];
+  optional MessageMetadata metadata = 6;
+  // Why the message is in the thread. UNSPECIFIED (every message stored
+  // before this field existed) reads as REPLY.
+  MessageOrigin origin = 7;
+  // Caption shown above a proactive bubble, e.g. "Standing task" or
+  // "Briefing · 07:00". Empty for replies.
+  string source_label = 8 [(buf.validate.field).string = {max_len: 64}];
+}
+
+// MessageOrigin separates an answer to something the user just said from a
+// message the agent posted on its own (a standing task, a briefing).
+enum MessageOrigin {
+  MESSAGE_ORIGIN_UNSPECIFIED = 0;
+  MESSAGE_ORIGIN_REPLY = 1;
+  MESSAGE_ORIGIN_PROACTIVE = 2;
+}
+
+// MessageMetadata contains additional metadata for messages
+message MessageMetadata {
+  optional string llm_interaction_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  int32 modified_poi_count = 2 [(buf.validate.field).int32 = {gte: 0}];
+  optional string request_type = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+}
+
+// ModificationRecord represents a modification in the session
+message ModificationRecord {
+  string type = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string description = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+  google.protobuf.Timestamp timestamp = 3 [(buf.validate.field).required = true];
+  bool applied = 4;
+}
+
+// SessionContext contains context information for a session
+message SessionContext {
+  string city_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string last_city_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional loci.profile.UserPreferenceProfile user_preferences = 3;
+  repeated string active_interests = 4 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string active_tags = 5 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  string conversation_summary = 6 [(buf.validate.field).string = {max_len: 4000}];
+  repeated ModificationRecord modification_history = 7;
+}
+
+// AIItineraryResponse represents an AI-generated itinerary response
+message AIItineraryResponse {
+  string itinerary_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string overall_description = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  repeated loci.poi.POIDetailedInfo points_of_interest = 3;
+  repeated loci.poi.POIDetailedInfo restaurants = 4;
+  repeated loci.poi.POIDetailedInfo bars = 5;
+
+  // How many days this plan covers, as read from the traveller's request.
+  //
+  // Clients used to infer days by chunking the list four at a time, which is
+  // the inverse of what it should be: a four-day trip with twenty-four places
+  // became six days. Zero on answers produced before this existed, and on
+  // answers to requests that are not trips.
+  int32 planned_days = 6 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 60
+  }];
+}
+
+// AiCityResponse represents a complete AI city response
+message AiCityResponse {
+  loci.city.GeneralCityData general_city_data = 1 [(buf.validate.field).required = true];
+  repeated loci.poi.POIDetailedInfo points_of_interest = 2;
+  AIItineraryResponse itinerary_response = 3;
+  string session_id = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // The domain lists a hotels, restaurants or activities search produced.
+  // The server has always stored them with the session (the Go struct had
+  // these fields); without them here, GetChatSession could restore an
+  // itinerary but never a hotel, restaurant or activity list, so a client
+  // reopening such a session got an empty page.
+  repeated loci.poi.POIDetailedInfo hotels = 5;
+  repeated loci.poi.POIDetailedInfo restaurants = 6;
+  repeated loci.poi.POIDetailedInfo activities = 7;
+  // The city's typical gastronomy, generated alongside itinerary and
+  // discovery (general) results. Absent for other domains, and when its
+  // generation failed: it never fails the response it rides on.
+  optional loci.gastronomy.CityGastronomy gastronomy = 8;
+}
+
+// SessionPerformanceMetrics contains performance metrics
+message SessionPerformanceMetrics {
+  int32 avg_response_time_ms = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int32 total_tokens = 2 [(buf.validate.field).int32 = {gte: 0}];
+  int32 prompt_tokens = 3 [(buf.validate.field).int32 = {gte: 0}];
+  int32 completion_tokens = 4 [(buf.validate.field).int32 = {gte: 0}];
+  repeated string models_used = 5 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  int32 total_latency_ms = 6 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+// SessionContentMetrics contains content metrics
+message SessionContentMetrics {
+  int32 total_pois = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int32 total_hotels = 2 [(buf.validate.field).int32 = {gte: 0}];
+  int32 total_restaurants = 3 [(buf.validate.field).int32 = {gte: 0}];
+  repeated string cities_covered = 4 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+  bool has_itinerary = 5;
+  int32 complexity_score = 6 [(buf.validate.field).int32 = {gte: 0}];
+  repeated string dominant_categories = 7 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+}
+
+// SessionEngagementMetrics contains engagement metrics
+message SessionEngagementMetrics {
+  int32 message_count = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int64 conversation_duration_seconds = 2 [(buf.validate.field).int64 = {gte: 0}];
+  int32 user_message_count = 3 [(buf.validate.field).int32 = {gte: 0}];
+  int32 assistant_message_count = 4 [(buf.validate.field).int32 = {gte: 0}];
+  int32 avg_message_length = 5 [(buf.validate.field).int32 = {gte: 0}];
+  optional google.protobuf.Timestamp peak_activity_time = 6;
+  string engagement_level = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// ChatSession represents a chat session
+message ChatSession {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string user_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string profile_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional AiCityResponse current_itinerary = 5;
+  repeated ConversationMessage conversation_history = 6;
+  SessionContext session_context = 7 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp created_at = 8 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp updated_at = 9 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp expires_at = 10 [(buf.validate.field).required = true];
+  SessionStatus status = 11 [(buf.validate.field).enum = {defined_only: true}];
+  SessionPerformanceMetrics performance_metrics = 12;
+  SessionContentMetrics content_metrics = 13;
+  SessionEngagementMetrics engagement_metrics = 14;
+}
+
+// ChatRequest for sending a message
+// TripStopInput is one city the traveller asked for, in the order given.
+message TripStopInput {
+  string city_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  // Nights in this city. Absent: the planner decides.
+  optional int32 nights = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 14
+  }];
+  optional string city_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message ChatRequest {
+  optional string session_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  string message = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional string city_name = 3 [(buf.validate.field) = {
+    string: {max_len: 200}
+  }];
+  optional UserLocation user_location = 4;
+  optional string profile_id = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // trip_id binds a stream to a persisted TripDraft (Slice 2). Optional.
+  optional string trip_id = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // resume_token requests replay of an interrupted stream from the last acked
+  // event. When set, the server resumes the referenced session instead of
+  // starting a new turn; consumers dedup by StreamEvent.event_id.
+  optional string resume_token = 7 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  // request_id is a client-generated idempotency/tracing id echoed on events.
+  optional string request_id = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // A multi-city trip, from the stop builder. Two or more stops skip city
+  // extraction; one stop is treated as city_name.
+  repeated TripStopInput stops = 9 [(buf.validate.field).repeated = {max_items: 5}];
+  // Let the server reorder the stops into a sensible route.
+  bool suggest_order = 10;
+  // What this client can render beyond the original stream events. The
+  // server only sends a newer event to a client that lists it, so an older
+  // build keeps getting an answer it can show.
+  repeated ClientCapability capabilities = 11 [(buf.validate.field).repeated = {
+    max_items: 16
+    items: {
+      enum: {defined_only: true}
+    }
+  }];
+  // What the message is for. Unset behaves as CHAT_INTENT_AUTO.
+  ChatIntent intent = 12 [(buf.validate.field).enum.defined_only = true];
+  // The device's IANA zone, e.g. "Europe/Lisbon". A fix judges "today" in it
+  // only when the city has no zone of its own. Never stored.
+  string timezone = 13 [(buf.validate.field).string.max_len = 64];
+}
+
+// ChatIntent lets a client say a message is a search, not an edit, so a trip
+// turn is not routed to the edit engine.
+enum ChatIntent {
+  // Same as CHAT_INTENT_AUTO.
+  CHAT_INTENT_UNSPECIFIED = 0;
+  // The server decides whether the message edits the trip.
+  CHAT_INTENT_AUTO = 1;
+  // Never an edit: answer as a search.
+  CHAT_INTENT_SEARCH = 2;
+}
+
+enum ClientCapability {
+  CLIENT_CAPABILITY_UNSPECIFIED = 0;
+  // Renders hotel_comparison events and the choose_stay action.
+  CLIENT_CAPABILITY_HOTEL_COMPARISON = 1;
+  // Renders trip_edit and trip_pick events and the replace_plan action.
+  CLIENT_CAPABILITY_TRIP_EDIT = 2;
+}
+
+// ChatResponse for chat response
+message ChatResponse {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string message = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional AiCityResponse updated_itinerary = 3;
+  bool is_new_session = 4;
+  bool requires_clarification = 5;
+  repeated string suggested_actions = 6 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+}
+
+// StreamError is the typed error payload for STREAM_EVENT_TYPE_ERROR events.
+// user_message is safe to render; internal_code is for logs/telemetry.
+message StreamError {
+  string user_message = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  string internal_code = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  bool retryable = 3;
+  // retry_after_ms hints the client when to retry (e.g. rate-limit/quota).
+  optional int32 retry_after_ms = 4 [(buf.validate.field) = {
+    int32: {gte: 0}
+  }];
+}
+
+// StartPayload opens a stream: the session it is bound to and the resolved domain.
+message StartPayload {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  DomainType domain = 2 [(buf.validate.field).enum = {defined_only: true}];
+  optional string city_name = 3 [(buf.validate.field) = {
+    string: {max_len: 200}
+  }];
+}
+
+// TokenPayload carries an incremental text token (STREAM_EVENT_TYPE_TOKEN) or an
+// accumulated partial snapshot (STREAM_EVENT_TYPE_PARTIAL). `part` indexes the
+// producing worker so consumers can accumulate per-part.
+message TokenPayload {
+  string text = 1 [(buf.validate.field).string = {max_len: 16000}];
+  optional int32 part = 2 [(buf.validate.field) = {
+    int32: {gte: 0}
+  }];
+}
+
+// ProgressPayload reports pipeline progress for STREAM_EVENT_TYPE_PROGRESS.
+message ProgressPayload {
+  string stage = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional int32 percent = 2 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 100
+    }
+  }];
+}
+
+message CityDataPayload {
+  loci.city.GeneralCityData general_city_data = 1 [(buf.validate.field).required = true];
+  string session_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message GeneralPoisPayload {
+  repeated loci.poi.POIDetailedInfo pois = 1;
+  optional loci.city.GeneralCityData general_city_data = 2;
+  string session_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+// Hotels/restaurants are carried as POIDetailedInfo in Slice 1 (how the client
+// already renders them); richer HotelDetailedInfo/RestaurantDetailedInfo typing
+// can land in a later slice if domain-specific fields are needed.
+message HotelsPayload {
+  repeated loci.poi.POIDetailedInfo pois = 1;
+  optional loci.city.GeneralCityData general_city_data = 2;
+  string session_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message RestaurantsPayload {
+  repeated loci.poi.POIDetailedInfo pois = 1;
+  optional loci.city.GeneralCityData general_city_data = 2;
+  string session_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+message ActivitiesPayload {
+  repeated loci.poi.POIDetailedInfo activities = 1;
+  optional loci.city.GeneralCityData general_city_data = 2;
+  string session_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+// ItineraryPayload carries the full aggregate city response the itinerary view
+// consumes (general_city_data + points_of_interest + itinerary_response).
+message ItineraryPayload {
+  AiCityResponse city_response = 1 [(buf.validate.field).required = true];
+}
+
+// CompletePayload terminates a stream, optionally carrying the final aggregate.
+message CompletePayload {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional AiCityResponse result = 2;
+  // load_from_session is set on a resume whose buffer is gone but whose run
+  // already finished: the result is not on this stream, load it with
+  // GetChatSession / GetSessionPOIs instead.
+  bool load_from_session = 3;
+}
+
+// StopRef names one city of a multi-city stream: every event about that city
+// carries its index in StreamEvent.stop_index.
+message StopRef {
+  int32 index = 1 [(buf.validate.field).int32 = {gte: 0}];
+  string city_name = 2 [(buf.validate.field).string = {max_len: 200}];
+  string city_id = 3 [(buf.validate.field).string = {max_len: 100}];
+  // The child chat session this city is generated in.
+  string session_id = 4 [(buf.validate.field).string = {max_len: 100}];
+  // Trip-wide day numbers spent in this city.
+  repeated int32 day_numbers = 5;
+}
+
+// DroppedStop is a requested city the route left out, and why.
+message DroppedStop {
+  string city_name = 1 [(buf.validate.field).string = {max_len: 200}];
+  string reason = 2 [(buf.validate.field).string = {max_len: 500}];
+}
+
+// RoutePayload opens a multi-city stream, before any per-city event, and is
+// sent again once the parent trip is saved, with trip_id set.
+message RoutePayload {
+  repeated StopRef stops = 1;
+  // Travel between consecutive cities, in trip order.
+  repeated loci.trip.TripLeg legs = 2;
+  string outline = 3 [(buf.validate.field).string = {max_len: 2000}];
+  repeated string warnings = 4;
+  repeated DroppedStop dropped = 5;
+  int32 total_travel_mins = 6 [(buf.validate.field).int32 = {gte: 0}];
+  optional string trip_id = 7 [(buf.validate.field).string = {max_len: 100}];
+}
+
+// WalkingLeg is the walk (or roll) between two consecutive stops of a day,
+// shaped by the traveller's access needs.
+message WalkingLeg {
+  string from_poi_id = 1 [(buf.validate.field).string = {max_len: 100}];
+  string to_poi_id = 2 [(buf.validate.field).string = {max_len: 100}];
+  int32 distance_m = 3 [(buf.validate.field).int32 = {gte: 0}];
+  // Adjusted for the traveller's pace, not the router's default speed.
+  int32 duration_min = 4 [(buf.validate.field).int32 = {gte: 0}];
+  int32 ascent_m = 5 [(buf.validate.field).int32 = {gte: 0}];
+  // True when an accessible router computed the leg. False means a
+  // straight-line estimate: clients must say "route not checked".
+  bool routed = 6;
+  repeated loci.poi.AccessibilityNote notes = 7 [(buf.validate.field).repeated = {max_items: 10}];
+  // Set when walking this leg exceeds the traveller's limits: "taxi" or
+  // "transit".
+  optional string suggest_mode = 8 [(buf.validate.field) = {
+    string: {
+      in: [
+        "taxi",
+        "transit"
+      ]
+    }
+  }];
+}
+
+// AccessibleRoutePayload carries STREAM_EVENT_TYPE_ACCESSIBLE_ROUTE: one day's
+// walking legs, sent after that day's itinerary so first paint is not held
+// back by routing. Only sent when the request carried accessibility needs.
+message AccessibleRoutePayload {
+  int32 day = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 60
+  }];
+  repeated WalkingLeg legs = 2 [(buf.validate.field).repeated = {max_items: 50}];
+  int32 total_walk_minutes = 3 [(buf.validate.field).int32 = {gte: 0}];
+  repeated string warnings = 4 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {max_len: 300}
+    }
+  }];
+}
+
+// GastronomyPayload carries STREAM_EVENT_TYPE_GASTRONOMY: the city's typical
+// gastronomy, sent as soon as it is parsed so clients can render the section
+// before COMPLETE. The same value is on AiCityResponse.gastronomy.
+message GastronomyPayload {
+  loci.gastronomy.CityGastronomy gastronomy = 1 [(buf.validate.field).required = true];
+  string session_id = 2 [(buf.validate.field).string = {max_len: 200}];
+}
+
+// StreamEvent represents a streaming event. The old free-form `type` string
+// (field 1), opaque `data` bytes (field 3), and `error` string (field 4) were
+// replaced by the typed `event_type` enum + `payload` oneof below.
+message StreamEvent {
+  reserved 1, 3, 4;
+
+  string message = 2 [(buf.validate.field).string = {max_len: 4000}];
+  google.protobuf.Timestamp timestamp = 5 [(buf.validate.field).required = true];
+  string event_id = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  bool is_final = 7;
+  optional NavigationData navigation = 8;
+  StreamEventType event_type = 9 [(buf.validate.field).enum = {defined_only: true}];
+  // request_id echoes ChatRequest.request_id for client-side correlation.
+  optional string request_id = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // Set on every per-city event of a multi-city stream: the StopRef.index it
+  // belongs to. An ERROR carrying it failed that city only, not the stream.
+  optional int32 stop_index = 11;
+
+  // payload is the typed body; its oneof case matches event_type. Absent for
+  // events that carry no structured body (some progress/keepalive frames).
+  oneof payload {
+    StartPayload start = 20;
+    TokenPayload token = 21;
+    TokenPayload partial = 22;
+    CityDataPayload city_data = 23;
+    ItineraryPayload itinerary = 24;
+    GeneralPoisPayload general_pois = 25;
+    HotelsPayload hotels = 26;
+    RestaurantsPayload restaurants = 27;
+    ActivitiesPayload activities = 28;
+    ProgressPayload progress = 29;
+    StreamError error = 30;
+    CompletePayload complete = 31;
+    RoutePayload route = 32;
+    GastronomyPayload gastronomy = 33;
+    ActionProposalPayload action_proposal = 34;
+    AccessibleRoutePayload accessible_route = 35;
+    // Only sent to a client that listed CLIENT_CAPABILITY_HOTEL_COMPARISON.
+    // The turn runs: start (domain accommodation, a session of its own),
+    // progress, this, an action_proposal for choose_stay when one of the
+    // traveller's trips has the city, complete. No itinerary and no places
+    // follow. The session keeps the question and the verdict, not the
+    // report: a client that wants it later keeps the one it was sent.
+    HotelComparisonPayload hotel_comparison = 36;
+    // Only sent to a client that listed CLIENT_CAPABILITY_TRIP_EDIT.
+    // A trip edit that was applied, or sent to the trip's owner.
+    TripEditPayload trip_edit = 37;
+    // The server asks which trip the message is about.
+    TripPickPayload trip_pick = 38;
+  }
+}
+
+// NavigationData contains navigation information
+message NavigationData {
+  string url = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+    uri: true
+  }];
+  string route_type = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  map<string, string> query_params = 3 [(buf.validate.field).map = {
+    keys: {
+      string: {min_len: 1}
+    }
+    values: {
+      string: {min_len: 1}
+    }
+  }];
+}
+
+message UserLocation {
+  optional double latitude = 1 [(buf.validate.field) = {
+    double: {
+      gte: -90
+      lte: 90
+    }
+  }];
+  optional double longitude = 2 [(buf.validate.field) = {
+    double: {
+      gte: -180
+      lte: 180
+    }
+  }];
+}
+// StartChatRequest for starting a new chat session
+message StartChatRequest {
+  optional string city_name = 1 [(buf.validate.field) = {
+    string: {max_len: 200}
+  }];
+  optional DomainType context_type = 2 [(buf.validate.field) = {
+    enum: {defined_only: true}
+  }];
+  string initial_message = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional UserLocation user_location = 4;
+  optional string profile_id = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+}
+
+// ContinueChatRequest for continuing a chat session
+message ContinueChatRequest {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string message = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional string city_name = 3 [(buf.validate.field) = {
+    string: {max_len: 200}
+  }];
+  DomainType context_type = 4 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+// GetChatSessionRequest for retrieving a chat session
+message GetChatSessionRequest {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+
+// GetChatSessionResponse for chat session retrieval
+message GetChatSessionResponse {
+  ChatSession session = 1;
+}
+
+// Which list of a session's stored answer a page is read from.
+//
+// Hotels and restaurants are returned as POIs like everything else, because
+// that is how the stream already delivers them: a page has to look like what
+// the first payload looked like.
+enum SessionPOISection {
+  // Itinerary stops, falling back to the general list when a session has no
+  // itinerary — the same rule the trip builder applies.
+  SESSION_POI_SECTION_UNSPECIFIED = 0;
+  SESSION_POI_SECTION_ITINERARY = 1;
+  SESSION_POI_SECTION_GENERAL = 2;
+  SESSION_POI_SECTION_RESTAURANTS = 3;
+  SESSION_POI_SECTION_HOTELS = 4;
+  SESSION_POI_SECTION_ACTIVITIES = 5;
+}
+
+// GetSessionPOIsRequest reads one page of an answer that has already been
+// generated and stored. It never reaches a model and never spends quota.
+message GetSessionPOIsRequest {
+  string session_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  loci.common.PaginationRequest pagination = 2 [(buf.validate.field).required = true];
+  SessionPOISection section = 3 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message GetSessionPOIsResponse {
+  repeated loci.poi.POIDetailedInfo points_of_interest = 1;
+  loci.common.PaginationMetadata pagination = 2;
+  // Echoed back, so a caller that sent UNSPECIFIED learns which list it got.
+  SessionPOISection section = 3 [(buf.validate.field).enum = {defined_only: true}];
+  int32 planned_days = 4 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 60
+  }];
+}
+
+// GetChatSessionsRequest for retrieving multiple chat sessions
+message GetChatSessionsRequest {
+  optional string user_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  loci.common.PaginationRequest pagination = 2 [(buf.validate.field).required = true];
+}
+
+// GetChatSessionsResponse for chat sessions retrieval
+message GetChatSessionsResponse {
+  repeated ChatSession sessions = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+
+// RecentInteraction represents a recent user interaction
+message RecentInteraction {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string user_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string city_id = 4 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  string prompt = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional string response_text = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 4000
+    }
+  }];
+  string model_used = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 latency_ms = 8 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp created_at = 9 [(buf.validate.field).required = true];
+  repeated loci.poi.POIDetailedInfo pois = 10;
+  repeated loci.poi.HotelDetailedInfo hotels = 11;
+  repeated loci.poi.RestaurantDetailedInfo restaurants = 12;
+}
+
+// CityInteractions groups interactions for a specific city
+message CityInteractions {
+  string city_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string session_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  repeated RecentInteraction interactions = 3;
+  int32 poi_count = 4 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp last_activity = 5 [(buf.validate.field).required = true];
+  repeated string session_ids = 6 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+  string title = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional int32 total_favorites = 8 [(buf.validate.field) = {
+    int32: {gte: 0}
+  }];
+  optional int32 total_itineraries = 9 [(buf.validate.field) = {
+    int32: {gte: 0}
+  }];
+}
+
+// GetRecentInteractionsRequest for retrieving recent interactions
+message GetRecentInteractionsRequest {
+  optional string user_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  loci.common.PaginationRequest pagination = 2 [(buf.validate.field).required = true];
+}
+
+// GetRecentInteractionsResponse for recent interactions retrieval
+message GetRecentInteractionsResponse {
+  repeated CityInteractions cities = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+// BookmarkRequest for bookmarking items
+message BookmarkRequest {
+  string title = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string description = 2 [(buf.validate.field).string = {max_len: 1000}];
+  repeated string tags = 3 [(buf.validate.field).repeated = {
+    max_items: 10
+    items: {
+      string: {
+        min_len: 1
+        max_len: 50
+      }
+    }
+  }];
+  bool is_public = 4;
+  optional string session_id = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  optional string llm_interaction_id = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string primary_city_name = 7 [(buf.validate.field) = {
+    string: {max_len: 200}
+  }];
+  optional string primary_city_id = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // Specific IDs for items
+  optional string poi_id = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string itinerary_id = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+}
+
+message BookmarkResponse {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  bool success = 2;
+  string message = 3;
+}
+
+message GetBookmarksRequest {
+  optional string user_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  loci.common.PaginationRequest pagination = 2 [(buf.validate.field).required = true];
+}
+
+// RunStatus is where one generation is. A run that has been RUNNING for more
+// than 10 minutes is reported as FAILED (deadline_exceeded).
+enum RunStatus {
+  RUN_STATUS_UNSPECIFIED = 0;
+  RUN_STATUS_RUNNING = 1;
+  RUN_STATUS_DONE = 2;
+  RUN_STATUS_FAILED = 3;
+}
+
+message GetRunStatusRequest {
+  repeated string session_ids = 1 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message RunInfo {
+  string session_id = 1;
+  DomainType domain = 2;
+  string city_name = 3;
+  RunStatus status = 4;
+  string error_code = 5;
+  google.protobuf.Timestamp finished_at = 6;
+  // url is the page that shows this run's result, e.g.
+  // /itinerary?sessionId=…&cityName=Crete&domain=itinerary
+  string url = 7;
+}
+
+message GetRunStatusResponse {
+  // Only the caller's own runs; ids that are not theirs are omitted.
+  repeated RunInfo runs = 1;
+}
+
+// Trip actions: the agent proposes, the traveller confirms. On a chat turn
+// bound to a trip, the server turns the message into ActionProposals (stored
+// server-side, one per change) and streams each as action_proposal. Nothing
+// changes until ApplyTripAction; DismissTripAction drops one.
+message TripAction {
+  oneof kind {
+    SetDatesAction set_dates = 1;
+    SearchHotelsAction search_hotels = 2;
+    RegenerateDaysAction regenerate_days = 3;
+    SearchFlightsAction search_flights = 4;
+    // Stop edits, suggested by a trip member (or the owner) from the trip
+    // page. Each targets ids on the trip; one that no longer exists when the
+    // owner applies is FailedPrecondition.
+    AddStopAction add_stop = 5;
+    RemoveStopAction remove_stop = 6;
+    ReplaceStopAction replace_stop = 7;
+    MoveStopAction move_stop = 8;
+    // Pick one of the hotels a comparison report looked at as the stay.
+    ChooseStayAction choose_stay = 9;
+    // Replaces the whole plan with a regenerated one.
+    ReplacePlanAction replace_plan = 10;
+    // Fix the rest of a day after a disruption.
+    FixDayAction fix_day = 11;
+  }
+}
+
+message FixDayAction {
+  loci.trip.FixReason reason = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  string day_id = 2 [(buf.validate.field).string.uuid = true];
+  string stop_id = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string.uuid = true
+  ];
+}
+
+// What a replace_plan proposal will put in place of the current plan.
+message ReplacePlanAction {
+  int32 day_count = 1;
+  int32 stop_count = 2;
+}
+
+// A trip edit the server applied (or, for a co-planner, sent to the owner).
+//
+// prior_version == applied_version means nothing was written and there is
+// nothing to undo. Otherwise Undo is
+// RestoreTripVersion(version = prior_version, base_version = applied_version).
+// trip is unset for a co-planner.
+message TripEditPayload {
+  string trip_id = 1;
+  loci.trip.TripDraft trip = 2;
+  repeated string added_stop_ids = 3;
+  repeated string changed_stop_ids = 4;
+  string summary = 5;
+  int64 prior_version = 6;
+  int64 applied_version = 7;
+  // Places the message named that could not be found.
+  repeated UnresolvedPlace unresolved = 8;
+  // The caller is a co-planner, so the edit went to the trip's owner.
+  bool awaits_owner = 9;
+  // What a fix_day edit changed, stop by stop. Empty for other edits.
+  repeated loci.trip.FixChange changes = 10;
+  // Set when a fix_day edit finished the day or trip.
+  optional loci.trip.DayFinish finish = 11;
+}
+
+message UnresolvedPlace {
+  string query = 1;
+  string city_name = 2;
+  // 0 when no day was named.
+  int32 day_number = 3;
+}
+
+// Asks the traveller which trip a message is about. The client re-sends the
+// message with trip_id set.
+message TripPickPayload {
+  repeated TripCandidate candidates = 1 [(buf.validate.field).repeated = {max_items: 5}];
+}
+
+message TripCandidate {
+  string trip_id = 1;
+  string title = 2;
+  string city_name = 3;
+  int32 day_count = 4;
+  google.protobuf.Timestamp saved_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+// The proposal's options are the compared hotels, each a stay ready to save,
+// in the report's order.
+message ChooseStayAction {
+  string city_name = 1;
+  // The HotelComparisonReport the hotels came from.
+  string report_id = 2;
+}
+
+message AddStopAction {
+  string day_id = 1 [(buf.validate.field).string.uuid = true];
+  loci.trip.TripStop stop = 2 [(buf.validate.field).required = true];
+}
+
+message RemoveStopAction {
+  string stop_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message ReplaceStopAction {
+  string stop_id = 1 [(buf.validate.field).string.uuid = true];
+  loci.trip.TripStop replacement = 2 [(buf.validate.field).required = true];
+}
+
+// Moves a stop to another day (or within its own), at to_index in that
+// day's order; an index past the end appends.
+message MoveStopAction {
+  string stop_id = 1 [(buf.validate.field).string.uuid = true];
+  string to_day_id = 2 [(buf.validate.field).string.uuid = true];
+  int32 to_index = 3 [(buf.validate.field).int32.gte = 0];
+}
+
+message SetDatesAction {
+  string start_date = 1;
+  string end_date = 2;
+}
+
+// 0..0 means any star rating; 4..4 means exactly four.
+message SearchHotelsAction {
+  string city_name = 1;
+  int32 min_stars = 2;
+  int32 max_stars = 3;
+}
+
+// Re-plans the trip's itinerary as this many days, keeping its dates, stays
+// and flights.
+message RegenerateDaysAction {
+  int32 days = 1;
+}
+
+message SearchFlightsAction {
+  loci.trip.FlightPlace origin = 1;
+  loci.trip.FlightPlace destination = 2;
+  string depart_date = 3;
+  optional string return_date = 4;
+  int32 passengers = 5;
+  loci.trip.FlightCabin cabin = 6;
+}
+
+// ActionOption is one choice of a pick-one action: a hotel to stay at, or the
+// flight search to save. Write actions (dates, re-plan) have none.
+message ActionOption {
+  string label = 1;
+  string detail = 2;
+  oneof choice {
+    loci.trip.TripStay stay = 3;
+    loci.trip.TripFlight flight = 4;
+  }
+}
+
+message ActionProposal {
+  string id = 1;
+  string trip_id = 2;
+  TripAction action = 3;
+  // One line the card shows, e.g. "4★ hotels in Lisbon: pick one to stay at".
+  string summary = 4;
+  repeated ActionOption options = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  // Planning together: who suggested it and how the trip's members feel.
+  // Set on ListTripProposals, ProposeTripChange and ReactToTripProposal.
+  loci.social.PublicUser proposer = 7;
+  ProposalSource source = 8;
+  // The trip version it was suggested against. Applying does not require it
+  // to be current; a newer trip only means the owner should look again.
+  int64 base_version = 9;
+  int32 up_votes = 10;
+  int32 down_votes = 11;
+  // The caller's own reaction: 1, -1, or 0 for none.
+  int32 my_reaction = 12;
+  ProposalStatus status = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+enum ProposalSource {
+  PROPOSAL_SOURCE_UNSPECIFIED = 0;
+  // The planner, from a chat turn on the trip.
+  PROPOSAL_SOURCE_CHAT = 1;
+  // A member's Suggest change on the trip page.
+  PROPOSAL_SOURCE_EDITOR = 2;
+}
+
+enum ProposalStatus {
+  PROPOSAL_STATUS_UNSPECIFIED = 0;
+  PROPOSAL_STATUS_PENDING = 1;
+  PROPOSAL_STATUS_APPLIED = 2;
+  PROPOSAL_STATUS_DISMISSED = 3;
+}
+
+message ProposeTripChangeRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  TripAction action = 2 [(buf.validate.field).required = true];
+  // The trip version the member was looking at.
+  int64 base_version = 3 [(buf.validate.field).int64.gte = 0];
+  // The device's IANA zone, e.g. "Europe/Lisbon". A fix judges "today" in it
+  // only when the city has no zone of its own. Never stored.
+  string timezone = 4 [(buf.validate.field).string.max_len = 64];
+}
+
+message ListTripProposalsRequest {
+  string trip_id = 1 [(buf.validate.field).string.uuid = true];
+  // Also list applied and dismissed proposals from the last 30 days.
+  bool include_closed = 2;
+}
+
+message ListTripProposalsResponse {
+  // Newest first.
+  repeated ActionProposal proposals = 1;
+}
+
+message ReactToTripProposalRequest {
+  string proposal_id = 1 [(buf.validate.field).string.uuid = true];
+  // 1 for 👍, -1 for 👎, 0 to take the reaction back.
+  int32 value = 2 [(buf.validate.field).int32 = {
+    gte: -1
+    lte: 1
+  }];
+}
+
+message ActionProposalPayload {
+  ActionProposal proposal = 1;
+}
+
+message ApplyTripActionRequest {
+  string proposal_id = 1 [(buf.validate.field).string.uuid = true];
+  // Required for actions with options; ignored otherwise.
+  optional int32 option_index = 2 [(buf.validate.field).int32.gte = 0];
+  // The trip version the card was shown against.
+  int64 base_version = 3 [(buf.validate.field).int64.gte = 0];
+  // The device's IANA zone, e.g. "Europe/Lisbon". A fix judges "today" in it
+  // only when the city has no zone of its own. Never stored.
+  string timezone = 4 [(buf.validate.field).string.max_len = 64];
+}
+
+message ApplyTripActionResponse {
+  // The trip after the change, as its owner sees it. Unset when the caller is
+  // a co-planner the owner lets apply: they read it again with GetTrip.
+  loci.trip.TripDraft trip = 1;
+  // Posted into the chat thread when the proposal came from one.
+  ConversationMessage confirmation = 2;
+}
+
+message DismissTripActionRequest {
+  string proposal_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DismissTripActionResponse {}
+
+service ChatService {
+  rpc StartChat(StartChatRequest) returns (ChatResponse);
+  rpc ContinueChat(ContinueChatRequest) returns (ChatResponse);
+  rpc GetChatSession(GetChatSessionRequest) returns (GetChatSessionResponse);
+  rpc GetChatSessions(GetChatSessionsRequest) returns (GetChatSessionsResponse);
+  rpc GetRecentInteractions(GetRecentInteractionsRequest) returns (GetRecentInteractionsResponse);
+  // Reads a page of a stored answer. Generation stays a single up-front call;
+  // only delivery is paged.
+  rpc GetSessionPOIs(GetSessionPOIsRequest) returns (GetSessionPOIsResponse);
+  rpc EndSession(GetChatSessionRequest) returns (loci.common.Response);
+
+  // Bookmarking RPCs
+  rpc BookmarkPOI(BookmarkRequest) returns (BookmarkResponse);
+  rpc BookmarkItinerary(BookmarkRequest) returns (BookmarkResponse);
+  rpc RemoveBookmark(BookmarkRequest) returns (BookmarkResponse);
+
+  // Streaming RPC for real-time chat responses
+  rpc StreamChat(ChatRequest) returns (stream StreamEvent);
+
+  // Where the caller's runs are: running, done or failed. Used after a
+  // reload or on returning to the app to settle runs nobody was listening to.
+  rpc GetRunStatus(GetRunStatusRequest) returns (GetRunStatusResponse);
+  // Applies a proposal the agent streamed (action_proposal) to its trip.
+  // FailedPrecondition when it was already applied or dismissed, has
+  // expired, or base_version is stale.
+  // On a trip with members, only the owner applies, any member's proposal.
+  rpc ApplyTripAction(ApplyTripActionRequest) returns (ApplyTripActionResponse);
+  // The owner dismisses any proposal; a member only their own.
+  rpc DismissTripAction(DismissTripActionRequest) returns (DismissTripActionResponse);
+  // Planning together. ProposeTripChange stores a co-planner's (or the
+  // owner's) suggested edit for the owner to apply; viewers and strangers
+  // are NotFound.
+  rpc ProposeTripChange(ProposeTripChangeRequest) returns (ActionProposal);
+  // ListTripProposals lists a trip's proposals for anyone on the trip.
+  rpc ListTripProposals(ListTripProposalsRequest) returns (ListTripProposalsResponse);
+  // ReactToTripProposal sets the caller's 👍/👎 on a pending proposal.
+  rpc ReactToTripProposal(ReactToTripProposalRequest) returns (ActionProposal);
+}
+
+// ---------------------------------------------------------------------------
+// Standing tasks ("watches")
+//
+// A watch is something the user asked Loci to keep an eye on. The flow is
+// propose → confirm: ProposeWatch turns free text into a WatchProposal the
+// client renders as a card (title, human schedule, spec line, Confirm /
+// Not now); CreateWatch stores the confirmed proposal against a chat thread.
+// When a watch is due the server runs it and appends an assistant message
+// with origin PROACTIVE and source_label "Standing task" to that thread.
+// ---------------------------------------------------------------------------
+
+// WatchProposal is what the server understood. The client echoes it back
+// unchanged in CreateWatch.
+message WatchProposal {
+  // Short name for the card, e.g. "Rain in Lisbon tomorrow".
+  string title = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+  }];
+  // Schedule in words for the card, e.g. "Every day at 08:00".
+  string schedule_human = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 80
+  }];
+  // How often the watch runs. At least hourly, at most every 30 days.
+  int32 interval_minutes = 3 [(buf.validate.field).int32 = {
+    gte: 60
+    lte: 43200
+  }];
+  // The instruction the agent runs each time; shown as the card's spec line.
+  string spec = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  // First run. Unset means one interval from creation.
+  google.protobuf.Timestamp first_run_at = 5;
+}
+
+message Watch {
+  string id = 1;
+  string session_id = 2;
+  string title = 3;
+  string schedule_human = 4;
+  int32 interval_minutes = 5;
+  string spec = 6;
+  bool enabled = 7;
+  google.protobuf.Timestamp next_run_at = 8;
+  // Unset until the watch has run once.
+  google.protobuf.Timestamp last_run_at = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message ProposeWatchRequest {
+  // What the user typed, e.g. "every morning at 8 tell me if it will rain in Lisbon".
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  // IANA zone the user's times are in, e.g. "Europe/Lisbon". Empty means UTC.
+  string timezone = 2 [(buf.validate.field).string = {max_len: 64}];
+}
+
+message ProposeWatchResponse {
+  WatchProposal proposal = 1;
+}
+
+message CreateWatchRequest {
+  // The chat thread the watch posts into. Must belong to the caller.
+  string session_id = 1 [(buf.validate.field).string.uuid = true];
+  WatchProposal proposal = 2 [(buf.validate.field).required = true];
+}
+
+message CreateWatchResponse {
+  Watch watch = 1;
+  // "Got it — I'll …", already appended to the thread with origin PROACTIVE
+  // and source_label "Standing task". Clients can append it without refetching.
+  ConversationMessage confirmation = 2;
+}
+
+message ListWatchesRequest {
+  // Only this thread's watches. Empty lists all of the caller's watches.
+  string session_id = 1 [(buf.validate.field) = {
+    string: {uuid: true}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+}
+
+message ListWatchesResponse {
+  repeated Watch watches = 1;
+}
+
+message DeleteWatchRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteWatchResponse {}
+
+service WatchService {
+  // Turns free text into a proposal. Stores nothing.
+  rpc ProposeWatch(ProposeWatchRequest) returns (ProposeWatchResponse);
+  // Stores a confirmed proposal and posts the confirmation into the thread.
+  rpc CreateWatch(CreateWatchRequest) returns (CreateWatchResponse);
+  // The caller's watches, soonest next run first.
+  rpc ListWatches(ListWatchesRequest) returns (ListWatchesResponse);
+  // Stops and removes one of the caller's watches.
+  rpc DeleteWatch(DeleteWatchRequest) returns (DeleteWatchResponse);
+}

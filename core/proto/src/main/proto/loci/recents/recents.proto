@@ -1,0 +1,463 @@
+syntax = "proto3";
+
+package loci.recents;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.recents";
+option java_outer_classname = "RecentsProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/recents;recentsv1";
+
+// RecentsService provides recent user interactions and activity tracking
+service RecentsService {
+  // Get user's recent interactions
+  rpc GetRecentInteractions(GetRecentInteractionsRequest) returns (GetRecentInteractionsResponse);
+
+  // Get recent interactions for a specific city
+  rpc GetCityInteractions(GetCityInteractionsRequest) returns (GetCityInteractionsResponse);
+
+  // Record a new user interaction (internal)
+  rpc RecordInteraction(RecordInteractionRequest) returns (RecordInteractionResponse);
+
+  // Get user's interaction history with filters
+  rpc GetInteractionHistory(GetInteractionHistoryRequest) returns (GetInteractionHistoryResponse);
+
+  // Get frequently visited places
+  rpc GetFrequentPlaces(GetFrequentPlacesRequest) returns (GetFrequentPlacesResponse);
+}
+
+// Recent interaction entity
+message RecentInteraction {
+  string id = 1;
+  string user_id = 2;
+  InteractionType interaction_type = 3;
+  string entity_id = 4; // POI ID, City ID, etc.
+  string entity_type = 5; // "poi", "city", "itinerary", "search"
+  string entity_name = 6;
+  string description = 7;
+  string city_id = 8;
+  string city_name = 9;
+  string country = 10;
+  InteractionContext context = 11;
+  map<string, string> metadata = 12;
+  google.protobuf.Timestamp created_at = 13;
+  // Set on INTERACTION_TYPE_EDIT_TRIP rows.
+  string trip_id = 14;
+}
+
+// Types of interactions
+enum InteractionType {
+  INTERACTION_TYPE_UNSPECIFIED = 0;
+  INTERACTION_TYPE_SEARCH = 1;
+  INTERACTION_TYPE_VIEW = 2;
+  INTERACTION_TYPE_FAVORITE = 3;
+  INTERACTION_TYPE_UNFAVORITE = 4;
+  INTERACTION_TYPE_SAVE_ITINERARY = 5;
+  INTERACTION_TYPE_CREATE_LIST = 6;
+  INTERACTION_TYPE_CHAT = 7;
+  INTERACTION_TYPE_DISCOVERY = 8;
+  INTERACTION_TYPE_RECOMMENDATION_CLICK = 9;
+  INTERACTION_TYPE_BOOKING_ATTEMPT = 10;
+  INTERACTION_TYPE_EDIT_TRIP = 11;
+}
+
+// Context of the interaction
+message InteractionContext {
+  string source_page = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }]; // "discover", "search", "chat", "recommendations"
+  string user_agent = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+  string device_type = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }]; // "mobile", "tablet", "desktop"
+  GeoLocation location = 4;
+  string session_id = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string referrer = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+  map<string, string> custom_properties = 7 [(buf.validate.field).map = {
+    keys: {
+      string: {min_len: 1}
+    }
+    values: {
+      string: {min_len: 1}
+    }
+  }];
+}
+
+// Geographic location
+message GeoLocation {
+  double latitude = 1 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 2 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  string city = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string country = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  double accuracy = 5 [(buf.validate.field).double = {gte: 0}]; // in meters
+}
+
+// City interactions summary
+message CityInteractions {
+  string city_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string country = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string country_code = 4 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 3
+  }];
+  int32 total_interactions = 5 [(buf.validate.field).int32 = {gte: 0}];
+  int32 searches = 6 [(buf.validate.field).int32 = {gte: 0}];
+  int32 favorites = 7 [(buf.validate.field).int32 = {gte: 0}];
+  int32 itineraries_created = 8 [(buf.validate.field).int32 = {gte: 0}];
+  int32 pois_viewed = 9 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp first_interaction = 10 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp last_interaction = 11 [(buf.validate.field).required = true];
+  repeated string top_categories = 12;
+  CityPreferences preferences = 13;
+}
+
+// User preferences for a city based on interactions
+message CityPreferences {
+  repeated string preferred_categories = 1;
+  string preferred_price_range = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  double preferred_radius_meters = 3 [(buf.validate.field).double = {gte: 0}];
+  string preferred_time_of_day = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  repeated string avoided_categories = 5;
+}
+
+// Frequent place information
+message FrequentPlace {
+  string place_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string place_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string place_type = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }]; // "poi", "city", "area"
+  string category = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  double latitude = 5 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 6 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  string city_name = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  int32 visit_count = 8 [(buf.validate.field).int32 = {gte: 0}];
+  int32 interaction_count = 9 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp first_visit = 10 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp last_visit = 11 [(buf.validate.field).required = true];
+  double visit_frequency_score = 12 [(buf.validate.field).double = {gte: 0}]; // Algorithm-calculated frequency score
+  repeated InteractionType interaction_types = 13 [(buf.validate.field).repeated.items.enum = {defined_only: true}];
+}
+
+// Interaction filters
+message InteractionFilter {
+  repeated InteractionType interaction_types = 1 [(buf.validate.field).repeated.items.enum = {defined_only: true}];
+  repeated string entity_types = 2;
+  // city_id and search_query are optional narrowings, so an unset one has to
+  // stay legal. Without IGNORE_IF_ZERO_VALUE the min_len rule fires on the
+  // empty default, and a caller filtering only by entity_types — the activity
+  // feed's type chips — is rejected for leaving these two blank.
+  string city_id = 3 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 100
+    }
+  ];
+  google.protobuf.Timestamp start_date = 4;
+  google.protobuf.Timestamp end_date = 5;
+  string search_query = 6 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  repeated string categories = 7;
+}
+
+// Request/Response messages
+message GetRecentInteractionsRequest {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 100
+  }]; // Default: 20, Max: 100
+  int32 offset = 3 [(buf.validate.field).int32 = {gte: 0}];
+  InteractionFilter filter = 4;
+  bool group_by_city = 5; // Group results by city
+}
+
+message GetRecentInteractionsResponse {
+  repeated RecentInteraction interactions = 1;
+  int32 total_count = 2;
+  repeated CityInteractionSummary city_summaries = 3; // When group_by_city is true
+  InteractionAnalytics analytics = 4;
+}
+
+// Summary of interactions by city
+message CityInteractionSummary {
+  string city_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string country = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 interaction_count = 4 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp latest_interaction = 5 [(buf.validate.field).required = true];
+  repeated RecentInteraction recent_interactions = 6; // Limited to most recent
+}
+
+// Analytics for the interactions
+message InteractionAnalytics {
+  int32 total_interactions_today = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int32 total_interactions_this_week = 2 [(buf.validate.field).int32 = {gte: 0}];
+  int32 unique_cities_visited = 3 [(buf.validate.field).int32 = {gte: 0}];
+  repeated string top_categories = 4;
+  string most_active_time_of_day = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  double average_interactions_per_day = 6 [(buf.validate.field).double = {gte: 0}];
+}
+
+message GetCityInteractionsRequest {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  bool include_details = 3;
+  google.protobuf.Timestamp start_date = 4;
+  google.protobuf.Timestamp end_date = 5;
+}
+
+message GetCityInteractionsResponse {
+  CityInteractions city_interactions = 1;
+  repeated RecentInteraction detailed_interactions = 2; // When include_details is true
+  CityInsights insights = 3;
+}
+
+// Insights about user behavior in a city
+message CityInsights {
+  string discovery_pattern = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }]; // "explorer", "focused", "returner"
+  repeated string suggested_categories = 2;
+  repeated string unexplored_areas = 3;
+  double engagement_score = 4 [(buf.validate.field).double = {
+    gte: 0
+    lte: 100
+  }]; // 0-100
+  string visit_frequency = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }]; // "first_time", "occasional", "frequent"
+}
+
+message RecordInteractionRequest {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  InteractionType interaction_type = 2 [(buf.validate.field).enum = {defined_only: true}];
+  string entity_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string entity_type = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  string entity_name = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string city_id = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  InteractionContext context = 7 [(buf.validate.field).required = true];
+  map<string, string> metadata = 8 [(buf.validate.field).map = {
+    keys: {
+      string: {min_len: 1}
+    }
+    values: {
+      string: {min_len: 1}
+    }
+  }];
+}
+
+message RecordInteractionResponse {
+  bool success = 1;
+  string interaction_id = 2;
+  string message = 3;
+}
+
+message GetInteractionHistoryRequest {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  InteractionFilter filter = 2;
+  int32 limit = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 200
+  }];
+  int32 offset = 4 [(buf.validate.field).int32 = {gte: 0}];
+  // Both default to the server's choice (date, descending) when unset, so an
+  // empty string has to pass. The `in` rule alone rejects it.
+  string sort_by = 5 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      in: [
+        "date",
+        "frequency",
+        "relevance"
+      ]
+    }
+  ]; // "date", "frequency", "relevance"
+  string sort_order = 6 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      in: [
+        "asc",
+        "desc"
+      ]
+    }
+  ]; // "asc", "desc"
+  bool include_analytics = 7;
+  // Include INTERACTION_TYPE_EDIT_TRIP rows. An older client never sets it,
+  // so it never receives a row it cannot route.
+  bool include_trip_edits = 8;
+}
+
+message GetInteractionHistoryResponse {
+  repeated RecentInteraction interactions = 1;
+  int32 total_count = 2;
+  InteractionAnalytics analytics = 3;
+  repeated TrendData trends = 4; // Historical trends
+}
+
+// Trend data for interactions over time
+message TrendData {
+  google.protobuf.Timestamp date = 1 [(buf.validate.field).required = true];
+  int32 interaction_count = 2 [(buf.validate.field).int32 = {gte: 0}];
+  repeated InteractionTypeCount type_breakdown = 3;
+}
+
+message InteractionTypeCount {
+  InteractionType type = 1 [(buf.validate.field).enum = {defined_only: true}];
+  int32 count = 2 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+message GetFrequentPlacesRequest {
+  string user_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  int32 limit = 2 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 100
+  }]; // Default: 10
+  double min_frequency_score = 3 [(buf.validate.field).double = {gte: 0}]; // Minimum frequency score to include
+  string time_range = 4 [(buf.validate.field).string = {
+    in: [
+      "30d",
+      "90d",
+      "1y",
+      "all"
+    ]
+  }]; // "30d", "90d", "1y", "all"
+  repeated string place_types = 5 [(buf.validate.field).repeated.items.string = {
+    min_len: 1
+    max_len: 50
+  }]; // Filter by place types
+}
+
+message GetFrequentPlacesResponse {
+  repeated FrequentPlace places = 1;
+  FrequentPlaceInsights insights = 2;
+}
+
+// Insights about user's frequent places
+message FrequentPlaceInsights {
+  string travel_pattern = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }]; // "local_explorer", "city_hopper", "neighborhood_focused"
+  repeated string favorite_categories = 2;
+  double exploration_diversity_score = 3 [(buf.validate.field).double = {
+    gte: 0
+    lte: 100
+  }]; // 0-100, higher = more diverse
+  string loyalty_level = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }]; // "low", "medium", "high"
+  repeated string recommended_new_places = 5;
+}

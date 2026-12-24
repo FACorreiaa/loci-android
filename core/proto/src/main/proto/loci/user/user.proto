@@ -1,0 +1,466 @@
+syntax = "proto3";
+
+package loci.user;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.user";
+option java_outer_classname = "UserProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/common/common.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/user;user";
+
+// UserStats contains user statistics
+message UserStats {
+  int32 places_visited = 1 [(buf.validate.field).int32 = {gte: 0}];
+  int32 reviews_written = 2 [(buf.validate.field).int32 = {gte: 0}];
+  int32 lists_created = 3 [(buf.validate.field).int32 = {gte: 0}];
+  int32 followers = 4 [(buf.validate.field).int32 = {gte: 0}];
+  int32 following = 5 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+// UserProfile represents a user's profile
+message UserProfile {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string email = 2 [(buf.validate.field).string.email = true];
+  optional string username = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-zA-Z0-9_-]+$"
+    }
+  }];
+  optional string firstname = 4 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string lastname = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string phone_number = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+      pattern: "^\\+?[1-9]\\d{1,14}$"
+    }
+  }];
+  optional int32 age = 7 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 120
+    }
+  }];
+  optional string city = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  optional string country = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string about_you = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 1000
+    }
+  }];
+  optional string bio = 11 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 1000
+    }
+  }];
+  optional string location = 12 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  google.protobuf.Timestamp joined_date = 13 [(buf.validate.field).required = true];
+  optional string avatar = 14 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+  repeated string interests = 15 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string badges = 16 [(buf.validate.field).repeated = {
+    max_items: 100
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional UserStats stats = 17;
+  optional string display_name = 18 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 150
+    }
+  }];
+  optional string profile_image_url = 19 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+  bool is_active = 20;
+  optional google.protobuf.Timestamp email_verified_at = 21;
+  optional google.protobuf.Timestamp last_login_at = 22;
+  optional string theme = 23 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+    }
+  }];
+  optional string language = 24 [(buf.validate.field) = {
+    string: {
+      min_len: 2
+      max_len: 10
+      pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+    }
+  }];
+  google.protobuf.Timestamp created_at = 25 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp updated_at = 26 [(buf.validate.field).required = true];
+
+  // IANA zone name, e.g. "Atlantic/Madeira". Unset means the client falls back
+  // to the browser's own guess, which is all there is before somebody sets one.
+  //
+  // Held server-side rather than in the browser because it has to be readable
+  // without one: a quiet hour, or anything else scheduled, is meaningless
+  // without knowing whose evening it is.
+  optional string timezone = 27 [(buf.validate.field) = {
+    string: {
+      min_len: 3
+      max_len: 64
+      pattern: "^[A-Za-z][A-Za-z0-9+_-]*(/[A-Za-z0-9+_-]+)*$"
+    }
+  }];
+
+  // "metric" or "imperial". Unset means metric, which is what every distance
+  // Loci computes is already in.
+  optional string units = 28 [(buf.validate.field).string.pattern = "^(metric|imperial)$"];
+
+  // ISO 4217, e.g. "EUR". Unset means EUR, which is what prices were hardcoded
+  // to before this existed.
+  optional string currency = 29 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
+}
+
+// UpdateProfileParams for updating user profile
+message UpdateProfileParams {
+  optional string username = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+      pattern: "^[a-zA-Z0-9_-]+$"
+    }
+  }];
+  optional string phone_number = 2 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+      pattern: "^\\+?[1-9]\\d{1,14}$"
+    }
+  }];
+  optional string email = 3 [(buf.validate.field) = {
+    string: {email: true}
+  }];
+  optional string display_name = 4 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 150
+    }
+  }];
+  optional string profile_image_url = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+  optional string firstname = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string lastname = 7 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional int32 age = 8 [(buf.validate.field) = {
+    int32: {
+      gte: 0
+      lte: 120
+    }
+  }];
+  optional string city = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  optional string country = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string about_you = 11 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 1000
+    }
+  }];
+  optional string location = 12 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  repeated string interests = 13 [(buf.validate.field).repeated = {
+    max_items: 50
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string badges = 14 [(buf.validate.field).repeated = {
+    max_items: 100
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional string theme = 15 [(buf.validate.field) = {
+    string: {
+      min_len: 3
+      max_len: 50
+      pattern: "^(classic|modern|loci):(light|dark|system)$"
+    }
+  }];
+  optional string language = 16 [(buf.validate.field) = {
+    string: {
+      min_len: 2
+      max_len: 10
+      pattern: "^[a-z]{2}(-[A-Z]{2})?$"
+    }
+  }];
+
+  // The pattern accepts the shape of an IANA zone name, not the list: that
+  // list ships with the operating system and changes without us.
+  optional string timezone = 17 [(buf.validate.field) = {
+    string: {
+      min_len: 3
+      max_len: 64
+      pattern: "^[A-Za-z][A-Za-z0-9+_-]*(/[A-Za-z0-9+_-]+)*$"
+    }
+  }];
+
+  // "metric" or "imperial". Unset means metric, which is what every distance
+  // Loci computes is already in.
+  optional string units = 18 [(buf.validate.field).string.pattern = "^(metric|imperial)$"];
+
+  // ISO 4217, e.g. "EUR". Unset means EUR, which is what prices were hardcoded
+  // to before this existed.
+  optional string currency = 19 [(buf.validate.field).string.pattern = "^[A-Z]{3}$"];
+}
+
+// GetUserProfileRequest for retrieving user profile
+message GetUserProfileRequest {
+  optional string user_id = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }]; // If empty, get authenticated user's profile
+}
+
+// GetUserProfileResponse for user profile retrieval
+message GetUserProfileResponse {
+  UserProfile profile = 1;
+}
+
+// UpdateUserProfileRequest for updating user profile
+message UpdateUserProfileRequest {
+  optional UpdateProfileParams params = 1 [(buf.validate.field).required = true];
+}
+
+// ExportUserDataRequest requests a machine-readable copy of the caller's data.
+message ExportUserDataRequest {}
+
+// ExportUserDataResponse carries the exported data as a downloadable blob (JSON).
+message ExportUserDataResponse {
+  bytes data = 1 [(buf.validate.field).bytes = {max_len: 52428800}]; // 50MB cap
+  string content_type = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string filename = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+}
+
+// DeleteAccountRequest permanently deletes the caller's account and all owned
+// data. `confirmation` must equal the literal "DELETE" to guard against
+// accidental calls.
+message DeleteAccountRequest {
+  string confirmation = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 20
+  }];
+}
+
+// NotificationSettings are the per-account notification switches.
+//
+// These lived in localStorage, keyed by user id, because no RPC existed for
+// them — so they did not follow the account to another browser, and nothing
+// server-side could read them. The two flags mirror what the quick-settings
+// panel has always offered.
+//
+// This stores the preference. Delivery — actually sending a push or an email —
+// is a separate piece of work, and the UI must not imply otherwise while these
+// are only recorded.
+message NotificationSettings {
+  bool recommendations = 1;
+  bool trip_reminders = 2;
+  google.protobuf.Timestamp updated_at = 3;
+  bool search_finished = 4;
+  // New followers, follow requests, and approved requests.
+  bool friend_activity = 5;
+  // Whether followers see the caller on their leaderboards.
+  bool leaderboard_visible = 6;
+  // Evening reminder when the day's check-in would break a streak (sent by
+  // the device; the server only stores the choice).
+  bool streak_reminders = 7;
+  // Achievements earned and someone the caller follows passing them on the
+  // week's leaderboard.
+  bool progress_updates = 8;
+  // Whether people who are not friends see the caller's display name and
+  // weekly field score on city boards. On unless turned off.
+  bool city_board_visible = 9;
+  // Alerts near saved places that fit the caller's taste, raised by the
+  // device on trip days (the server only stores the choice). Off unless
+  // turned on.
+  bool nearby_fits = 10;
+  // Someone cheered the caller's achievement, city or trip in the feed. On
+  // unless turned off.
+  bool cheers = 11;
+}
+
+message GetNotificationSettingsRequest {}
+
+message UpdateNotificationSettingsRequest {
+  // Absent means "leave this switch as it is".
+  optional bool recommendations = 1;
+  optional bool trip_reminders = 2;
+  optional bool search_finished = 3;
+  optional bool friend_activity = 4;
+  optional bool leaderboard_visible = 5;
+  optional bool streak_reminders = 6;
+  optional bool progress_updates = 7;
+  optional bool city_board_visible = 8;
+  optional bool nearby_fits = 9;
+  optional bool cheers = 10;
+}
+
+enum PushPlatform {
+  PUSH_PLATFORM_UNSPECIFIED = 0;
+  PUSH_PLATFORM_WEB_PUSH = 1;
+  // Reserved for the iOS app; the server does not send to it yet.
+  PUSH_PLATFORM_APNS = 2;
+}
+
+message RegisterPushDeviceRequest {
+  PushPlatform platform = 1 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Web push endpoint URL, or the APNs device token.
+  string endpoint = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+  // Web push only.
+  string p256dh = 3 [(buf.validate.field).string = {max_len: 200}];
+  string auth = 4 [(buf.validate.field).string = {max_len: 100}];
+  // APNs only. The app's bundle id, which is the APNs topic the server sends
+  // to, and which APNs host the token belongs to: "production" for App Store
+  // and TestFlight builds, "sandbox" for builds signed with a development
+  // profile. A token registered against the wrong host is silently dropped
+  // by Apple, so the client says which it has.
+  optional string apns_topic = 5 [(buf.validate.field).string = {max_len: 200}];
+  optional string apns_environment = 6 [(buf.validate.field).string = {
+    in: [
+      "production",
+      "sandbox"
+    ]
+  }];
+}
+
+message UnregisterPushDeviceRequest {
+  string endpoint = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+  }];
+}
+
+message GetPushConfigRequest {}
+
+message PushConfig {
+  // Empty when the server has no VAPID keys: clients must not offer push.
+  string vapid_public_key = 1;
+}
+
+// UserService defines user-related RPCs
+service UserService {
+  rpc GetUserProfile(GetUserProfileRequest) returns (GetUserProfileResponse);
+  rpc UpdateUserProfile(UpdateUserProfileRequest) returns (loci.common.Response);
+
+  // Data controls (GDPR-style self-service).
+  rpc ExportUserData(ExportUserDataRequest) returns (ExportUserDataResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (loci.common.Response);
+
+  // Notification switches, stored against the account rather than the browser.
+  rpc GetNotificationSettings(GetNotificationSettingsRequest) returns (NotificationSettings);
+  rpc UpdateNotificationSettings(UpdateNotificationSettingsRequest) returns (NotificationSettings);
+
+  // Push delivery: a browser (or, later, a phone) that should hear about the
+  // caller's finished searches.
+  rpc RegisterPushDevice(RegisterPushDeviceRequest) returns (loci.common.Response);
+  rpc UnregisterPushDevice(UnregisterPushDeviceRequest) returns (loci.common.Response);
+  rpc GetPushConfig(GetPushConfigRequest) returns (PushConfig);
+}

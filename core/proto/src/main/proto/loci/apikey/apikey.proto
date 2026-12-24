@@ -1,0 +1,165 @@
+syntax = "proto3";
+
+package loci.apikey;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.apikey";
+option java_outer_classname = "ApikeyProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/apikey;apikeyv1";
+
+// ApiKeyService manages long-lived API keys for programmatic access
+// (MCP clients, integrations). Keys authenticate as the owning user.
+service ApiKeyService {
+  // CreateApiKey mints a new key. The plaintext key is returned exactly
+  // once in the response and never stored server-side.
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  // ListApiKeys returns metadata for the caller's keys (never plaintext).
+  rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse);
+  // RevokeApiKey permanently disables a key.
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+  // GetSetupInstructions previews how one kind of agent is connected.
+  //
+  // Deliberately takes no key and returns none: the snippets carry a
+  // placeholder. It exists so the page can answer "what am I signing up for"
+  // without minting a credential to answer it, and so the call it makes every
+  // time it is opened never has a secret in its response. The real
+  // instructions come back from CreateApiKey.
+  rpc GetSetupInstructions(GetSetupInstructionsRequest) returns (GetSetupInstructionsResponse);
+}
+
+// Metadata about an API key. The plaintext secret is never included.
+message ApiKey {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Human-readable label chosen by the user, e.g. "Claude Desktop".
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // First characters of the key (e.g. "loci_sk_a1b2") for display.
+  string key_prefix = 3 [(buf.validate.field).string = {max_len: 16}];
+  google.protobuf.Timestamp created_at = 4;
+  optional google.protobuf.Timestamp last_used_at = 5;
+  optional google.protobuf.Timestamp expires_at = 6;
+  optional google.protobuf.Timestamp revoked_at = 7;
+  // What this key is allowed to do. A key authenticates as its owning user,
+  // so scopes are the only thing narrowing it from full account access.
+  //
+  // Known values: "read", "write", "write:generate". No scope implies another —
+  // a key that must read and write is minted with both.
+  repeated string scopes = 8 [(buf.validate.field).repeated = {max_items: 8}];
+  // Which client the setup instructions were generated for. Presentation only:
+  // nothing about authentication varies by kind, and a key issued for one
+  // client works in any of them. It exists so the settings page can show what
+  // a key was minted for, which is how somebody decides which one to revoke.
+  //
+  // Known values: "claude_code", "codex", "hermes", "other". Empty means
+  // "other", so keys minted before this field existed still render.
+  string client_kind = 9 [(buf.validate.field).string = {max_len: 32}];
+}
+
+message CreateApiKeyRequest {
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Optional expiry; omitted means the key does not expire.
+  optional google.protobuf.Timestamp expires_at = 2;
+  // Capabilities to grant. Omitted means read-only, which is the safe default:
+  // a caller that does not know about scopes gets a key that cannot change or
+  // spend anything. An unrecognised scope is rejected rather than dropped, so a
+  // caller never receives a key weaker than they believe they hold.
+  repeated string scopes = 3 [(buf.validate.field).repeated = {max_items: 8}];
+  // Which client this key is being minted for. Omitted means "other".
+  // An unrecognised value is rejected rather than stored, so the settings page
+  // cannot end up displaying a kind it has no name or icon for.
+  string client_kind = 4 [(buf.validate.field).string = {max_len: 32}];
+}
+
+message CreateApiKeyResponse {
+  ApiKey api_key = 1;
+  // The full secret key ("loci_sk_..."). Shown once; store it now.
+  string plaintext_key = 2;
+  // Setup instructions carrying the real key, so somebody can copy a working
+  // configuration in the one moment the key exists to put in it.
+  //
+  // This is the only message here that contains a live credential, and it is
+  // the response to the request that minted it. GetSetupInstructions returns
+  // the same text with a placeholder, which is why the page can be opened
+  // repeatedly without a secret crossing the wire.
+  SetupInstructions setup = 3;
+}
+
+message ListApiKeysRequest {}
+
+message ListApiKeysResponse {
+  repeated ApiKey api_keys = 1;
+}
+
+message RevokeApiKeyRequest {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message RevokeApiKeyResponse {}
+
+message GetSetupInstructionsRequest {
+  // Which client to write the instructions for. Omitted means "other", which
+  // gets the two facts any MCP client needs rather than a vendor's CLI.
+  string client_kind = 1 [(buf.validate.field).string = {max_len: 32}];
+}
+
+message GetSetupInstructionsResponse {
+  SetupInstructions instructions = 1;
+}
+
+// Everything somebody needs to point one agent at Loci: the configuration they
+// edit, and the prompt they hand to the agent instead of editing anything.
+//
+// The shape is per client rather than one JSON blob because the clients do not
+// agree: Claude Code takes a header inline, Codex reads the key from a named
+// environment variable and writes TOML, and a Hermes gateway is configured at a
+// prompt. Flattening those into one format would mean writing instructions that
+// are wrong for two of the three.
+message SetupInstructions {
+  string client_kind = 1 [(buf.validate.field).string = {max_len: 32}];
+  // The MCP endpoint, so the page does not have to know the server's address.
+  string endpoint = 2 [(buf.validate.field).string = {max_len: 500}];
+
+  // The configuration to copy. config_label names what it is ("one command",
+  // "connection details") and config_lang is the syntax, for the copy block's
+  // heading and highlighting.
+  string config_label = 3 [(buf.validate.field).string = {max_len: 100}];
+  string config_lang = 4 [(buf.validate.field).string = {max_len: 16}];
+  string config = 5 [(buf.validate.field).string = {max_len: 4096}];
+
+  // The same configuration with the key read from an environment variable
+  // rather than written into the file, and the line that sets it. Empty for
+  // clients whose configuration is not a file anyone commits.
+  //
+  // Not an advanced option: .mcp.json lives in a project root and is committed
+  // routinely, so offering only the literal form is how a key reaches a public
+  // repository.
+  string safe_label = 6 [(buf.validate.field).string = {max_len: 100}];
+  string safe_lang = 7 [(buf.validate.field).string = {max_len: 16}];
+  string safe = 8 [(buf.validate.field).string = {max_len: 4096}];
+  // Why the second form exists, which differs by client: for one it is an
+  // alternative to a literal key in a committed file, for another it is the
+  // only form there is.
+  string safe_note = 9 [(buf.validate.field).string = {max_len: 500}];
+  string export_line = 10 [(buf.validate.field).string = {max_len: 500}];
+
+  // Text to paste into an agent that is already running, so it configures
+  // itself. It names the read-only tools to verify with and tells the agent not
+  // to call the generating ones while checking, since those spend the owner's
+  // daily quota.
+  string prompt = 11 [(buf.validate.field).string = {max_len: 4096}];
+}

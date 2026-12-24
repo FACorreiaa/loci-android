@@ -1,0 +1,654 @@
+syntax = "proto3";
+
+package loci.poi;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.poi";
+option java_outer_classname = "PoiProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+import "loci/common/common.proto";
+import "loci/place/place_intelligence.proto";
+import "loci/recommendation/recommendation.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/poi;poi";
+
+// POIDetailedInfo represents a point of interest
+message POIDetailedInfo {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string city_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string name = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  optional string description_poi = 5 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 4000
+    }
+  }];
+  double distance = 6 [(buf.validate.field).double = {gte: 0}];
+  optional double latitude = 7 [(buf.validate.field) = {
+    double: {
+      gte: -90
+      lte: 90
+    }
+  }];
+  optional double longitude = 8 [(buf.validate.field) = {
+    double: {
+      gte: -180
+      lte: 180
+    }
+  }];
+  string category = 9 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string description = 10 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  double rating = 11 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  string address = 12 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  string phone_number = 13 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+    pattern: "^\\+?[1-9]\\d{1,14}$" // E.164 international phone format
+  }];
+  string website = 14 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+    uri: true
+  }];
+  map<string, string> opening_hours = 15 [(buf.validate.field).map = {
+    keys: {
+      string: {min_len: 1}
+    }
+    values: {
+      string: {min_len: 1}
+    }
+  }];
+  // Image URLs alone. Kept for the surfaces that already read it, and for a
+  // picture whose terms need no credit. Anything under a licence that requires
+  // attribution must be read from image_credits instead — a URL on its own
+  // cannot be displayed lawfully.
+  repeated string images = 16 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+        uri: true
+      }
+    }
+  }];
+  string price_range = 17 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  string price_level = 18 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 50
+  }];
+  repeated string reviews = 19 [(buf.validate.field).repeated = {
+    max_items: 100
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2000
+      }
+    }
+  }];
+  string llm_interaction_id = 20 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  repeated string tags = 21 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional int32 priority = 22 [(buf.validate.field) = {
+    int32: {gte: 0}
+  }];
+  google.protobuf.Timestamp created_at = 23 [(buf.validate.field).required = true];
+  optional string cuisine_type = 24 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }]; // For restaurants
+  optional string star_rating = 25 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 20
+    }
+  }]; // For hotels
+  string amenities = 26 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+  optional string source = 27 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  // Trust/transparency (Slice 3). uncertainty_score is 0..1 (higher = the model
+  // was less sure); missing_data names fields that couldn't be verified (e.g.
+  // "hours", "price"); recommendation_rationale is a short "why this" note.
+  optional double uncertainty_score = 28 [(buf.validate.field) = {
+    double: {
+      gte: 0
+      lte: 1
+    }
+  }];
+  repeated string missing_data = 29 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 50
+      }
+    }
+  }];
+  optional string recommendation_rationale = 30 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 1000
+    }
+  }];
+  optional loci.recommendation.RecommendationTrace recommendation_trace = 31;
+  optional loci.place.PlaceFacts verified_facts = 32;
+
+  // Whether this place was cited from Loci's own retrieved evidence rather than
+  // recalled by the model. False does not mean the place is fake — it means Loci
+  // did not verify it against its own data, so it must not be presented as
+  // verified. Absent on responses produced before grounding existed.
+  optional bool grounded = 33;
+
+  // day places this POI on a day of the trip, 1-based.
+  //
+  // The server assigns it: a model asked to number N days will skip one,
+  // number from zero, or invent a day 12 in a four-day trip, and the clients
+  // group on this field. It travels on the POI rather than on the itinerary
+  // envelope because a page of POIs is delivered without that envelope.
+  //
+  // Absent for POIs that are not part of a plan (a search result, a nearby
+  // lookup), in which case clients fall back to chunking by index.
+  optional int32 day = 35 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 60
+  }];
+
+  // How well this place fits the signed-in traveller's learned taste. Set only
+  // when Loci has enough signal to say so honestly; absent for anonymous users,
+  // users with personalization off, and cold-start profiles.
+  optional TasteMatch taste_match = 36;
+
+  // Pictures with the credit they cannot be shown without.
+  //
+  // Wikimedia Commons content is CC BY-SA and similar: displaying the image
+  // without naming its author and licence breaches the terms it was offered
+  // under. The URL and its credit therefore travel together — a client that
+  // renders one renders the other.
+  repeated POIImage image_credits = 34 [(buf.validate.field).repeated = {max_items: 20}];
+
+  // What a traveller with access needs should know about this place. Set only
+  // when the request carried accessibility needs. Each note names its source,
+  // so clients can show how far to trust it.
+  repeated AccessibilityNote accessibility_notes = 37 [(buf.validate.field).repeated = {max_items: 10}];
+  // price_tier is the place's price band, 1 ($) to 4 ($$$$), read from
+  // price_level / price_range. Unset when unknown. Use it for filtering;
+  // the free-text fields stay for display and older clients.
+  optional int32 price_tier = 38 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 4
+  }];
+}
+
+// AccessibilityNoteSeverity is how much a note affects the traveller's plan.
+enum AccessibilityNoteSeverity {
+  ACCESSIBILITY_NOTE_SEVERITY_UNSPECIFIED = 0;
+  // Useful to know; nothing to change.
+  ACCESSIBILITY_NOTE_SEVERITY_INFO = 1;
+  // Possible difficulty; check ahead or plan around it.
+  ACCESSIBILITY_NOTE_SEVERITY_CAUTION = 2;
+  // Likely blocks the traveller (steps with no alternative, no lift).
+  ACCESSIBILITY_NOTE_SEVERITY_BARRIER = 3;
+}
+
+// AccessibilityNoteSource is where a note's claim comes from. Only
+// AI_ESTIMATE notes are unverified; clients must label them as such.
+enum AccessibilityNoteSource {
+  ACCESSIBILITY_NOTE_SOURCE_UNSPECIFIED = 0;
+  // Confirmed by Loci travellers (verified place facts).
+  ACCESSIBILITY_NOTE_SOURCE_VERIFIED_CROWD = 1;
+  // Open data: OpenStreetMap / Wheelmap via accessibility.cloud.
+  ACCESSIBILITY_NOTE_SOURCE_OPEN_DATA = 2;
+  // Computed by the accessible walking router.
+  ACCESSIBILITY_NOTE_SOURCE_ROUTED = 3;
+  // The model's estimate. Unverified; the traveller should call ahead.
+  ACCESSIBILITY_NOTE_SOURCE_AI_ESTIMATE = 4;
+}
+
+// AccessibilityNote is one access fact or caveat about a place or a leg.
+message AccessibilityNote {
+  string text = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  AccessibilityNoteSeverity severity = 2 [(buf.validate.field).enum = {defined_only: true}];
+  AccessibilityNoteSource source = 3 [(buf.validate.field).enum = {defined_only: true}];
+  // Licence the underlying data was offered under (for example "ODbL-1.0"),
+  // which clients must show alongside OPEN_DATA notes.
+  optional string source_licence = 4 [(buf.validate.field) = {
+    string: {max_len: 100}
+  }];
+  // When the underlying fact was last observed or updated.
+  optional google.protobuf.Timestamp observed_at = 5;
+}
+
+// TasteMatch explains why a place fits the traveller, not whether it is good.
+message TasteMatch {
+  // 0..1 relative to the traveller's own range: 1 is among the best fits Loci
+  // has seen for them, 0 among the worst.
+  float score = 1 [(buf.validate.field).float = {
+    gte: 0
+    lte: 1
+  }];
+  // Short, human reasons ("You like quiet cafés"), strongest first.
+  repeated string reasons = 2 [(buf.validate.field).repeated = {
+    max_items: 3
+    items: {
+      string: {
+        min_len: 1
+        max_len: 120
+      }
+    }
+  }];
+}
+
+// HotelDetailedInfo represents hotel-specific information
+// POIImage is one picture of a place, carrying what must be displayed with it.
+message POIImage {
+  string url = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+    uri: true
+  }];
+
+  // Where the file came from, e.g. "wikimedia".
+  string source = 2 [(buf.validate.field).string = {max_len: 64}];
+
+  // Both are required by the licence, so both are required here.
+  string licence = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  string attribution = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+
+  // The file's description page, for the credit line to link to.
+  string source_page_url = 5 [(buf.validate.field).string = {max_len: 2048}];
+}
+
+message HotelDetailedInfo {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  double latitude = 4 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 5 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  string category = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string description = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  string address = 8 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 500
+  }];
+  optional string phone_number = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+      pattern: "^\\+?[1-9]\\d{1,14}$"
+    }
+  }];
+  optional string website = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+  optional string opening_hours = 11 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 500
+    }
+  }];
+  optional string price_range = 12 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+    }
+  }];
+  double rating = 13 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  repeated string tags = 14 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string images = 15 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+        uri: true
+      }
+    }
+  }];
+  string llm_interaction_id = 16 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional loci.recommendation.RecommendationTrace recommendation_trace = 17;
+
+  // See POIDetailedInfo.grounded.
+  optional bool grounded = 18;
+}
+
+// RestaurantDetailedInfo represents restaurant-specific information
+message RestaurantDetailedInfo {
+  string id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string city = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  double latitude = 4 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 5 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  string category = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string description = 7 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+  }];
+  optional string address = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 500
+    }
+  }];
+  optional string website = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 2048
+      uri: true
+    }
+  }];
+  optional string phone_number = 10 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+      pattern: "^\\+?[1-9]\\d{1,14}$"
+    }
+  }];
+  optional string opening_hours = 11 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 500
+    }
+  }];
+  optional string price_level = 12 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+    }
+  }];
+  optional string cuisine_type = 13 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  repeated string tags = 14 [(buf.validate.field).repeated = {
+    max_items: 30
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated string images = 15 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 2048
+        uri: true
+      }
+    }
+  }];
+  double rating = 16 [(buf.validate.field).double = {
+    gte: 0
+    lte: 5
+  }];
+  string llm_interaction_id = 17 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  optional loci.recommendation.RecommendationTrace recommendation_trace = 18;
+
+  // See POIDetailedInfo.grounded.
+  optional bool grounded = 19;
+}
+
+// POIFilters for filtering POIs
+message POIFilters {
+  optional string city = 1 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  optional string category = 2 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 200
+    }
+  }];
+  optional string price_range = 3 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+    }
+  }];
+}
+
+// SearchPOIRequest for searching POIs
+message SearchPOIRequest {
+  // Optional. Empty asks for a nearby listing rather than a search: the places
+  // around latitude/longitude, nearest first, at most 50, optionally narrowed
+  // to the categories in search_tags: a place is listed when its category
+  // equals any of them, ignoring case. An empty query with no location is
+  // rejected with INVALID_ARGUMENT, since there is nothing to rank by.
+  string query = 1 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 500
+    }
+  ];
+  // Optional. Empty means "no city": the server searches around
+  // latitude/longitude when they are set, otherwise across every city.
+  // "nearby" is treated the same as empty.
+  string city_name = 2 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 200
+    }
+  ];
+  double latitude = 3 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 4 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  optional double radius_km = 5 [(buf.validate.field) = {
+    double: {gt: 0}
+  }];
+  optional string search_text = 6 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 500
+    }
+  }];
+  repeated string search_tags = 7 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  optional string search_type = 8 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string sort_by = 9 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 100
+    }
+  }];
+  optional string sort_order = 10 [(buf.validate.field) = {
+    string: {
+      in: [
+        "asc",
+        "desc"
+      ]
+    }
+  }];
+  optional double min_rating = 11 [(buf.validate.field) = {
+    double: {
+      gte: 0
+      lte: 5
+    }
+  }];
+  optional string min_price = 12 [(buf.validate.field) = {
+    string: {
+      min_len: 1
+      max_len: 50
+    }
+  }];
+  optional int32 min_guests = 13 [(buf.validate.field) = {
+    int32: {gte: 1}
+  }];
+}
+
+// SearchPOIResponse for POI search results
+message SearchPOIResponse {
+  repeated POIDetailedInfo pois = 1;
+  loci.common.PaginationMetadata pagination = 2;
+}
+
+// GetPOIRequest for retrieving POI details
+message GetPOIRequest {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+// GetPOIResponse for POI details retrieval
+message GetPOIResponse {
+  POIDetailedInfo poi = 1;
+}
+
+// AddPoiRequest for adding a POI to a list
+message AddPoiRequest {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  bool is_llm_poi = 2;
+  optional POIDetailedInfo poi_data = 3;
+}
+
+// POIService defines POI-related RPCs
+service POIService {
+  rpc SearchPOI(SearchPOIRequest) returns (SearchPOIResponse);
+  rpc GetPOI(GetPOIRequest) returns (GetPOIResponse);
+}

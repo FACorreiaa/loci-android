@@ -1,0 +1,528 @@
+syntax = "proto3";
+
+package loci.localcontext;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.localcontext";
+option java_outer_classname = "LocalcontextProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/localcontext;localcontext";
+
+// AlertKind classifies a trip-time heads-up.
+//
+// Values are only ever appended. Reordering or removing one silently changes
+// the meaning of data already on the wire.
+enum AlertKind {
+  ALERT_KIND_UNSPECIFIED = 0;
+  ALERT_KIND_CLOSURE = 1;
+  ALERT_KIND_HOLIDAY = 2;
+  ALERT_KIND_STRIKE = 3;
+  // A natural hazard near the destination — wildfire, cyclone, flood,
+  // earthquake, volcanic activity.
+  ALERT_KIND_HAZARD = 4;
+  ALERT_KIND_AIR_QUALITY = 5;
+  ALERT_KIND_TRANSIT = 6;
+  ALERT_KIND_ADVISORY = 7;
+}
+
+// WeatherDay is a one-day forecast summary.
+message WeatherDay {
+  google.protobuf.Timestamp date = 1 [(buf.validate.field).required = true];
+  double high_c = 2;
+  double low_c = 3;
+  string condition = 4 [(buf.validate.field).string = {max_len: 100}];
+  double precip_prob = 5 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+}
+
+// LocalAlert warns about something affecting a trip day (closure/holiday/
+// hazard/strike).
+message LocalAlert {
+  AlertKind kind = 1 [(buf.validate.field).enum = {defined_only: true}];
+  string title = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  string detail = 3 [(buf.validate.field).string = {max_len: 1000}];
+  optional google.protobuf.Timestamp date = 4;
+
+  // How much this should count against the trip, 0..1.
+  //
+  // The server grades alerts rather than treating them alike — a public holiday
+  // and a red-level wildfire are not the same news — and the go-score's
+  // disruption penalty scales with this. Clients should use it to rank and to
+  // colour, never to decide whether to show an alert at all.
+  double severity = 5 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+
+  // Which provider reported it ("nager", "gdacs", "usgs"). Shown so a user can
+  // see who says so, and so a noisy feed is identifiable from the response
+  // rather than only from server logs.
+  string source = 6 [(buf.validate.field).string = {max_len: 50}];
+
+  // Where the alert is, when it has a place — a wildfire, a cyclone, an
+  // earthquake. Absent for anything country-scoped: a public holiday has no
+  // coordinates, and inventing some to make it mappable would be a lie.
+  // Only alerts carrying both can be drawn as map pins.
+  optional double latitude = 7 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 8 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+// GetLocalContextRequest asks for weather + alerts near a point.
+message GetLocalContextRequest {
+  double latitude = 1 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 2 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  // Forecast horizon in days (server clamps to what the provider supports).
+  int32 days = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 16
+  }];
+}
+
+// LocalContext is the trip-time local information for a location.
+message LocalContext {
+  repeated WeatherDay weather = 1;
+  repeated LocalAlert alerts = 2;
+  // weather_is_estimated is true when a placeholder/stub provider was used
+  // (no real weather key configured) — the client should label it as such.
+  bool weather_is_estimated = 3;
+}
+
+// ScoreFactor is one dimension of the go/no-go judgement, with its reasoning.
+// The score is always shown WITH these: a bare number is not an explanation,
+// and a user who disagrees with it should be able to see why it landed there.
+message ScoreFactor {
+  string label = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  // Signed points this dimension contributed (negative for disruptions).
+  int32 contribution = 2;
+  // Ceiling for this dimension, so a client can render "22 / 40" or a
+  // proportional bar without hardcoding the weights.
+  int32 max_contribution = 3 [(buf.validate.field).int32 = {gte: 0}];
+  string detail = 4 [(buf.validate.field).string = {max_len: 500}];
+}
+
+// GoScore answers "should I go here, in this window?".
+message GoScore {
+  int32 score = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // One of "go", "maybe", "skip".
+  string verdict = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 20
+  }];
+  repeated ScoreFactor factors = 3;
+  string summary = 4 [(buf.validate.field).string = {max_len: 300}];
+  // True when any input was a stub rather than real provider data. Clients MUST
+  // label the score as estimated when this is set.
+  bool has_estimated_inputs = 5;
+}
+
+// GetGoScoreRequest asks whether a city is worth the trip in a given window.
+message GetGoScoreRequest {
+  // Destination, by name (fuzzy-matched) or by coordinates.
+  optional string city_name = 1 [(buf.validate.field).string = {max_len: 200}];
+  optional double latitude = 2 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 3 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  // Where the traveller starts from, used for travel time.
+  optional double origin_lat = 4 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double origin_lon = 5 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  // Trip window. Defaults to a 48-hour weekend when omitted.
+  optional google.protobuf.Timestamp start = 6;
+  optional google.protobuf.Timestamp end = 7;
+}
+
+// GetGoScoreResponse carries the verdict and the resolved destination.
+message GetGoScoreResponse {
+  GoScore score = 1;
+  string city_name = 2 [(buf.validate.field).string = {max_len: 200}];
+}
+
+// FxRate is one currency pair at a point in time.
+//
+// Reference rates republished from the ECB. They are exact rather than
+// modelled, but the ECB publishes only 30 currencies — anywhere else returns no
+// rate at all, because a made-up number about someone's money is worse than
+// none.
+message FxRate {
+  string base = 1 [(buf.validate.field).string.len = 3];
+  string quote = 2 [(buf.validate.field).string.len = 3];
+  double rate = 3 [(buf.validate.field).double = {gt: 0}];
+  // The day the rate was published. Shown so a user can tell a Friday rate read
+  // on a Sunday for what it is.
+  google.protobuf.Timestamp as_of = 4;
+}
+
+// GetFxRatesRequest asks what the traveller's money is worth at a destination.
+message GetFxRatesRequest {
+  // ISO-4217. Defaults to the server's configured base when empty.
+  optional string base = 1 [(buf.validate.field).string = {max_len: 3}];
+  // Explicit quote currencies. When empty, country_code is used instead.
+  repeated string quotes = 2 [(buf.validate.field).repeated = {max_items: 10}];
+  // ISO-3166 alpha-2. A convenience so a caller holding a destination does not
+  // have to know its currency.
+  optional string country_code = 3 [(buf.validate.field).string = {max_len: 2}];
+
+  // Coordinates, resolved to a country server-side.
+  //
+  // The most useful entry point in practice: a client holding a destination
+  // usually has its coordinates, and often only a display country name like
+  // "Portugal" rather than an ISO code. Resolving that name client-side would
+  // mean duplicating a country table that already exists on the server, so the
+  // server does it with the same geocoder it runs for alerts.
+  //
+  // Ignored when country_code or quotes are supplied.
+  optional double latitude = 4 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 5 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+message GetFxRatesResponse {
+  repeated FxRate rates = 1;
+  // Currencies that were asked for, or implied by country_code, that the ECB
+  // does not publish. Returned rather than dropped so a client can say "no rate
+  // available" instead of silently showing nothing.
+  repeated string unsupported = 2;
+}
+
+// DriveCostEstimate prices the fuel for a driving leg.
+message DriveCostEstimate {
+  double distance_km = 1;
+  double litres = 2;
+  double cost = 3;
+  string currency = 4 [(buf.validate.field).string = {max_len: 3}];
+  // What the number rests on, in words. Always populated: a bare figure about
+  // someone's money invites either misplaced trust or dismissal, and only the
+  // assumptions let a user correct it against their own car.
+  string assumptions = 5 [(buf.validate.field).string = {max_len: 500}];
+}
+
+message EstimateDriveCostRequest {
+  double distance_km = 1 [(buf.validate.field).double = {gte: 0}];
+  // ISO-4217 for the result. Defaults to the server's configured base.
+  optional string currency = 2 [(buf.validate.field).string = {max_len: 3}];
+}
+
+message EstimateDriveCostResponse {
+  DriveCostEstimate estimate = 1;
+}
+
+// LocalContextService surfaces trip-time context: weather, plus live alerts
+// from public-holiday and natural-hazard providers.
+// NewsTickerItem is one breaking-news headline for the traveller's desk:
+// title, source, time and a link out. Never a body — the ticker links to the
+// publisher rather than republishing.
+message NewsTickerItem {
+  string id = 1 [(buf.validate.field).string = {min_len: 1}];
+  string title = 2 [(buf.validate.field).string = {min_len: 1}];
+  string url = 3;
+  string source = 4;
+  google.protobuf.Timestamp published_at = 5;
+  // ISO 3166-1 alpha-2 of the country this headline was selected for, or
+  // empty for a feed not tied to one.
+  string country_code = 6 [(buf.validate.field).string = {max_len: 2}];
+}
+
+message GetNewsTickerRequest {
+  int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+}
+
+message GetNewsTickerResponse {
+  repeated NewsTickerItem items = 1;
+  // False when the person switched the ticker off; items is then empty.
+  bool enabled = 2;
+  // True when at least one feed is serving cached headlines after a failed
+  // fetch upstream.
+  bool stale = 3;
+  // The countries whose news was selected: home, next trip, recently visited.
+  repeated string country_codes = 4;
+}
+
+message SetNewsTickerEnabledRequest {
+  bool enabled = 1;
+}
+
+message SetNewsTickerEnabledResponse {
+  bool enabled = 1;
+}
+
+message GetHereBriefRequest {
+  double latitude = 1 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 2 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+// HerePlace names a coordinate at town level. Any field may be empty: open
+// sea has no country, and rural points often have a region but no town.
+message HerePlace {
+  string locality = 1;
+  string region = 2;
+  string country_code = 3 [(buf.validate.field).string = {max_len: 2}];
+  string country_name = 4;
+}
+
+// HereBrief is what the home hero says about where the caller is standing.
+// Every part degrades to empty on its own.
+message HereBrief {
+  HerePlace place = 1;
+  // Today and the next two days.
+  repeated WeatherDay weather = 2;
+  bool weather_is_estimated = 3;
+  repeated LocalAlert alerts = 4;
+  // "Around you": headlines naming the town or region.
+  repeated NewsTickerItem local = 5;
+  // "Getting around": strikes, airports, trains, closures, weather warnings.
+  repeated NewsTickerItem disruption = 6;
+  // "What's on": festivals, events, exhibitions, concerts.
+  repeated NewsTickerItem whats_on = 7;
+  // True when a feed is serving cache after an upstream failure.
+  bool stale = 8;
+}
+
+// --- Place hero -------------------------------------------------------------
+// The landing screen's "where you are" view: the resolved city, its weather
+// now and for the next days, and a pre-blurred photo. Highlights (places to
+// see) load separately, so a slow database never delays the hero.
+
+// PlaceCoordinates is the caller's position. Clients round to 2 decimals
+// (~1 km) before sending; the server rounds again and never logs it.
+message PlaceCoordinates {
+  double latitude = 1 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  double longitude = 2 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+}
+
+message GetPlaceBriefRequest {
+  // Where to describe. device: the caller is standing there. city_id: a trip
+  // city. city_name: the profile's home city (free text, never creates a city).
+  oneof where {
+    option (buf.validate.oneof).required = true;
+    PlaceCoordinates device = 1;
+    string city_id = 2 [(buf.validate.field).string.uuid = true];
+    string city_name = 3 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 200
+    }];
+  }
+  // IANA zone of the device, e.g. "Europe/Lisbon". Used for this response's
+  // clock only; never stored and never sent to the weather provider.
+  optional string device_time_zone = 4 [(buf.validate.field).string = {max_len: 64}];
+  // ISO 3166-1 alpha-2. Disambiguates city_name ("Paris", "FR").
+  optional string country_code = 5 [(buf.validate.field).string = {
+    len: 2
+    pattern: "^[A-Za-z]{2}$"
+  }];
+}
+
+// ResolvedCity is the city the brief is about. Empty id when the place is
+// rural or unknown: the hero then names the region and shows no photo.
+message ResolvedCity {
+  string id = 1;
+  string name = 2 [(buf.validate.field).string = {max_len: 200}];
+  string country_code = 3 [(buf.validate.field).string = {max_len: 2}];
+  // City centre, 2 decimals.
+  double latitude = 4;
+  double longitude = 5;
+  // IANA zone, empty when unknown.
+  string time_zone = 6 [(buf.validate.field).string = {max_len: 64}];
+}
+
+// CurrentConditions is the weather now. Absent when the provider that
+// answered has no "now" reading.
+message CurrentConditions {
+  google.protobuf.Timestamp as_of = 1;
+  double temp_c = 2;
+  double feels_like_c = 3;
+  // Provider code, e.g. "PartlyCloudy", "Rain". Clients map it to a symbol.
+  string condition_code = 4 [(buf.validate.field).string = {max_len: 64}];
+  // Human words in the WeatherDay.condition vocabulary ("Clear", "Rain").
+  string condition = 5 [(buf.validate.field).string = {max_len: 100}];
+  bool is_daylight = 6;
+}
+
+// ForecastDay is one local calendar day at the place.
+message ForecastDay {
+  // Start of the day, local midnight at the place, as an instant.
+  google.protobuf.Timestamp date = 1 [(buf.validate.field).required = true];
+  double high_c = 2;
+  double low_c = 3;
+  string condition_code = 4 [(buf.validate.field).string = {max_len: 64}];
+  string condition = 5 [(buf.validate.field).string = {max_len: 100}];
+  // Chance of precipitation, 0..1.
+  double precip_prob = 6 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+  // Unset in polar day/night or when the provider has no sun times.
+  optional google.protobuf.Timestamp sunrise = 7;
+  optional google.protobuf.Timestamp sunset = 8;
+}
+
+// WeatherAttribution names the provider that answered. Its terms require the
+// mark and the legal link wherever its data is shown.
+message WeatherAttribution {
+  // "weatherkit", "openweather", "openmeteo".
+  string provider = 1 [(buf.validate.field).string = {max_len: 32}];
+  // Display name, e.g. "Apple Weather".
+  string service_name = 2 [(buf.validate.field).string = {max_len: 64}];
+  // Absolute logo URLs for light and dark backgrounds; empty when the
+  // provider has none (show service_name as text).
+  string logo_light_url = 3 [(buf.validate.field).string = {max_len: 2048}];
+  string logo_dark_url = 4 [(buf.validate.field).string = {max_len: 2048}];
+  string legal_url = 5 [(buf.validate.field).string = {max_len: 2048}];
+}
+
+// CityPhoto is a small, already-blurred picture of the city. The credit is
+// required by the licence and must be shown with it.
+message CityPhoto {
+  string blurred_url = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+    uri: true
+  }];
+  // "#RRGGBB", painted before the image arrives.
+  string dominant_color = 2 [(buf.validate.field).string = {pattern: "^#[0-9A-Fa-f]{6}$"}];
+  int32 width = 3;
+  int32 height = 4;
+  string author = 5 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+  }];
+  // e.g. "CC BY-SA 4.0".
+  string licence = 6 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  // The file's description page, for the credit to link to.
+  string source_url = 7 [(buf.validate.field).string = {max_len: 2048}];
+  // True when the shown image is a derivative (blurred) of the original.
+  bool modified = 8;
+}
+
+message PlaceBrief {
+  HerePlace place = 1;
+  ResolvedCity city = 2;
+  optional CurrentConditions current = 3;
+  // Up to 10 days from today, local to the place. Fewer when the provider
+  // that answered has fewer; never padded.
+  repeated ForecastDay daily = 4 [(buf.validate.field).repeated = {max_items: 16}];
+  WeatherAttribution attribution = 5;
+  // Unset until the city has a usable, credited photo.
+  optional CityPhoto photo = 6;
+  // True when the forecast is a placeholder (no provider configured).
+  bool weather_is_estimated = 7;
+  // 8 is reserved for hourly.
+  reserved 8;
+}
+
+message GetPlaceHighlightsRequest {
+  oneof where {
+    option (buf.validate.oneof).required = true;
+    PlaceCoordinates device = 1;
+    string city_id = 2 [(buf.validate.field).string.uuid = true];
+  }
+  int32 limit = 3 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 12
+  }];
+}
+
+// PlaceHighlight is a place worth seeing, from Loci's own catalogue. Every
+// highlight has a credited photo. Clients compute distance and bearing from
+// their own position; the server only sees a rounded one.
+message PlaceHighlight {
+  string poi_id = 1;
+  string name = 2 [(buf.validate.field).string = {max_len: 300}];
+  string category = 3 [(buf.validate.field).string = {max_len: 100}];
+  double latitude = 4;
+  double longitude = 5;
+  string image_url = 6 [(buf.validate.field).string = {max_len: 2048}];
+  string image_author = 7 [(buf.validate.field).string = {max_len: 512}];
+  string image_licence = 8 [(buf.validate.field).string = {max_len: 256}];
+  string image_source_url = 9 [(buf.validate.field).string = {max_len: 2048}];
+}
+
+message GetPlaceHighlightsResponse {
+  // Best first. May be empty: clients hide the section.
+  repeated PlaceHighlight highlights = 1 [(buf.validate.field).repeated = {max_items: 12}];
+}
+
+service LocalContextService {
+  rpc GetLocalContext(GetLocalContextRequest) returns (LocalContext);
+  // GetGoScore answers "should I go this weekend?" for one destination.
+  rpc GetGoScore(GetGoScoreRequest) returns (GetGoScoreResponse);
+  // GetFxRates answers "what is my money worth there?".
+  rpc GetFxRates(GetFxRatesRequest) returns (GetFxRatesResponse);
+  // EstimateDriveCost prices the fuel for a driving leg.
+  rpc EstimateDriveCost(EstimateDriveCostRequest) returns (EstimateDriveCostResponse);
+  // GetNewsTicker is the breaking-news strip for the signed-in traveller:
+  // headlines for their home country, next destination and recent visits.
+  rpc GetNewsTicker(GetNewsTickerRequest) returns (GetNewsTickerResponse);
+  // SetNewsTickerEnabled is the per-user switch for that strip.
+  rpc SetNewsTickerEnabled(SetNewsTickerEnabledRequest) returns (SetNewsTickerEnabledResponse);
+  // GetHereBrief describes the place the caller is standing in: its name,
+  // weather, alerts and three short headline lists. The RPC does not fail
+  // because one source did.
+  rpc GetHereBrief(GetHereBriefRequest) returns (HereBrief);
+  // GetPlaceBrief is the landing hero: the resolved city, current weather,
+  // up to 10 days of forecast and a blurred city photo. It never waits on
+  // news. Answers Unimplemented when the feature is off; clients then keep
+  // their previous layout.
+  rpc GetPlaceBrief(GetPlaceBriefRequest) returns (PlaceBrief);
+  // GetPlaceHighlights lists places worth seeing near the caller or in a
+  // city, from the catalogue only (no generation).
+  rpc GetPlaceHighlights(GetPlaceHighlightsRequest) returns (GetPlaceHighlightsResponse);
+}

@@ -1,0 +1,316 @@
+syntax = "proto3";
+
+package loci.place;
+
+option java_multiple_files = true;
+option java_package = "com.fernandocorreia.proto.loci.place";
+option java_outer_classname = "PlaceIntelligenceProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/FACorreiaa/loci-connect-proto/v5/gen/go/loci/place;place";
+
+enum PlaceFactField {
+  PLACE_FACT_FIELD_UNSPECIFIED = 0;
+  PLACE_FACT_FIELD_OPENING_HOURS = 1;
+  PLACE_FACT_FIELD_PRICE_LEVEL = 2;
+  PLACE_FACT_FIELD_ACCESSIBILITY = 3;
+  PLACE_FACT_FIELD_DIETARY = 4;
+  PLACE_FACT_FIELD_CROWD_LEVEL = 5;
+  PLACE_FACT_FIELD_NOISE_LEVEL = 6;
+  PLACE_FACT_FIELD_CHILD_FRIENDLY = 7;
+  PLACE_FACT_FIELD_DOG_FRIENDLY = 8;
+  PLACE_FACT_FIELD_VIBE = 9;
+}
+
+enum PlaceClaimStatus {
+  PLACE_CLAIM_STATUS_UNSPECIFIED = 0;
+  PLACE_CLAIM_STATUS_PENDING = 1;
+  PLACE_CLAIM_STATUS_ACCEPTED = 2;
+  PLACE_CLAIM_STATUS_CONTRADICTED = 3;
+  PLACE_CLAIM_STATUS_EXPIRED = 4;
+}
+
+message PlaceFact {
+  PlaceFactField field = 1 [(buf.validate.field).enum = {defined_only: true}];
+  string value = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+  double confidence = 3 [(buf.validate.field).double = {
+    gte: 0
+    lte: 1
+  }];
+  int32 contributor_count = 4 [(buf.validate.field).int32 = {gte: 0}];
+  google.protobuf.Timestamp verified_at = 5 [(buf.validate.field).required = true];
+  google.protobuf.Timestamp expires_at = 6 [(buf.validate.field).required = true];
+}
+
+message PlaceFacts {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  repeated PlaceFact facts = 2;
+}
+
+message GetPlaceFactsRequest {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+}
+
+message VerificationTask {
+  string poi_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string poi_name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  repeated PlaceFactField requested_fields = 3;
+  optional google.protobuf.Timestamp oldest_fact_at = 4;
+}
+
+message ListVerificationTasksRequest {
+  int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 50
+  }];
+}
+
+message ListVerificationTasksResponse {
+  repeated VerificationTask tasks = 1;
+}
+
+message SubmitPlaceClaimRequest {
+  string client_claim_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    uuid: true
+  }];
+  string poi_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  PlaceFactField field = 3 [(buf.validate.field).enum = {defined_only: true}];
+  string value = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1000
+  }];
+  google.protobuf.Timestamp observed_at = 5 [(buf.validate.field).required = true];
+}
+
+message SubmitPlaceClaimResponse {
+  string claim_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  PlaceClaimStatus status = 2 [(buf.validate.field).enum = {defined_only: true}];
+}
+
+message ContributorProfile {
+  int32 reputation = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  int32 submitted_claims = 2 [(buf.validate.field).int32 = {gte: 0}];
+  int32 accepted_claims = 3 [(buf.validate.field).int32 = {gte: 0}];
+  // Badge slugs. Kept for older clients; prefer badge_details, which carries
+  // the same badges, in the same order, with display copy.
+  repeated string badges = 4 [(buf.validate.field).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+  }];
+  repeated Badge badge_details = 5 [(buf.validate.field).repeated = {max_items: 20}];
+}
+
+// Badge is one contributor badge with the copy a client shows for it, so the
+// wording lives on the server rather than in each client.
+message Badge {
+  // Stable identifier, the same value as in ContributorProfile.badges.
+  string slug = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string display_name = 2 [(buf.validate.field).string = {max_len: 100}];
+  string description = 3 [(buf.validate.field).string = {max_len: 300}];
+}
+
+// MyPlaceClaim is one fact the caller reported, with where it stands now.
+message MyPlaceClaim {
+  string claim_id = 1;
+  string poi_id = 2;
+  // Empty when the place has since been removed.
+  string poi_name = 3;
+  PlaceFactField field = 4;
+  string value = 5;
+  PlaceClaimStatus status = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ListMyClaimsRequest {
+  // Defaults to 20 when zero.
+  int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // 1-based. Zero means the first page.
+  int32 page = 2 [(buf.validate.field).int32 = {gte: 0}];
+}
+
+message ListMyClaimsResponse {
+  // Newest first.
+  repeated MyPlaceClaim claims = 1;
+  int32 total = 2;
+}
+
+message GetMyContributorProfileRequest {}
+
+enum PlaceSubmissionStatus {
+  PLACE_SUBMISSION_STATUS_UNSPECIFIED = 0;
+  PLACE_SUBMISSION_STATUS_PENDING = 1;
+  PLACE_SUBMISSION_STATUS_ACCEPTED = 2;
+  PLACE_SUBMISSION_STATUS_REJECTED = 3;
+}
+
+message SubmitPlaceRequest {
+  string client_submission_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    uuid: true
+  }];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 2
+    max_len: 300
+  }];
+  // Resolved server-side; the client cannot be relied on to know a city id.
+  string city_name = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string country = 4;
+  optional string category = 5;
+  optional double latitude = 6 [(buf.validate.field).double = {
+    gte: -90
+    lte: 90
+  }];
+  optional double longitude = 7 [(buf.validate.field).double = {
+    gte: -180
+    lte: 180
+  }];
+  optional string address = 8;
+  optional string website = 9;
+}
+
+message SubmitPlaceResponse {
+  string submission_id = 1;
+  PlaceSubmissionStatus status = 2;
+  // How many more distinct people must confirm before this becomes a place.
+  int32 confirmations_needed = 3;
+}
+
+message ConfirmPlaceRequest {
+  string submission_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+    uuid: true
+  }];
+}
+
+message ConfirmPlaceResponse {
+  PlaceSubmissionStatus status = 1;
+  int32 confirmations_needed = 2;
+  // Set once promoted, so the client can link straight to the new place.
+  optional string poi_id = 3;
+}
+
+message PendingPlace {
+  string submission_id = 1;
+  string name = 2;
+  string city_name = 3;
+  optional string category = 4;
+  optional string address = 5;
+  int32 confirmations_needed = 6;
+}
+
+message ListPendingPlacesRequest {
+  int32 limit = 1 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 50
+  }];
+}
+
+message ListPendingPlacesResponse {
+  repeated PendingPlace places = 1;
+}
+
+// Where an imported link came from; decides how the server reads it.
+enum ImportSource {
+  IMPORT_SOURCE_UNSPECIFIED = 0;
+  IMPORT_SOURCE_GOOGLE_MAPS = 1;
+  IMPORT_SOURCE_TIKTOK = 2;
+  IMPORT_SOURCE_INSTAGRAM = 3;
+  IMPORT_SOURCE_YOUTUBE = 4;
+  IMPORT_SOURCE_WEB = 5;
+}
+
+message ImportPlacesRequest {
+  // A public https link: a video, a post, a Maps share link or a blog.
+  string url = 1 [(buf.validate.field).string = {
+    min_len: 8
+    max_len: 2048
+    uri: true
+  }];
+  // Used when the page never names its city.
+  optional string city_hint = 2 [(buf.validate.field).string.max_len = 120];
+}
+
+// One place the link mentions. poi_id is set when it was matched to (or
+// created as) a Loci place; without it the place is shown but cannot be saved.
+message ImportedPlace {
+  string name = 1;
+  string city_name = 2;
+  // What the page said about it, if anything ("best pastel de nata").
+  string note = 3;
+  optional string poi_id = 4;
+  optional double latitude = 5;
+  optional double longitude = 6;
+  optional string address = 7;
+  optional string category = 8;
+  // The Loci place's own name, set with poi_id. It can differ from name
+  // ("Manteigaria" → "Manteigaria - Fábrica de Pastéis de Nata"); clients
+  // show it so the traveller sees what will be saved.
+  optional string poi_name = 9;
+}
+
+message ImportPlacesResponse {
+  ImportSource source = 1;
+  // The page or video title, offered as the name of a new list.
+  string source_title = 2;
+  string city_name = 3;
+  repeated ImportedPlace places = 4;
+}
+
+service PlaceIntelligenceService {
+  rpc GetPlaceFacts(GetPlaceFactsRequest) returns (PlaceFacts);
+  rpc ListVerificationTasks(ListVerificationTasksRequest) returns (ListVerificationTasksResponse);
+  rpc SubmitPlaceClaim(SubmitPlaceClaimRequest) returns (SubmitPlaceClaimResponse);
+  rpc GetMyContributorProfile(GetMyContributorProfileRequest) returns (ContributorProfile);
+  rpc SubmitPlace(SubmitPlaceRequest) returns (SubmitPlaceResponse);
+  rpc ConfirmPlace(ConfirmPlaceRequest) returns (ConfirmPlaceResponse);
+  rpc ListPendingPlaces(ListPendingPlacesRequest) returns (ListPendingPlacesResponse);
+  // ListMyClaims lists the caller's own claims, newest first.
+  rpc ListMyClaims(ListMyClaimsRequest) returns (ListMyClaimsResponse);
+  // ImportPlaces reads a shared link and returns the places it mentions,
+  // matched to Loci places where possible. Saving them is up to the client.
+  rpc ImportPlaces(ImportPlacesRequest) returns (ImportPlacesResponse);
+}

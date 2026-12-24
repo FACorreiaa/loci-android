@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Obsidian: the launch screen and the icon's ground, in both appearances. -->
+    <color name="obsidian">#11161D</color>
+</resources>

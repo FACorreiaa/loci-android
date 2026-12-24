@@ -3,7 +3,7 @@
 # Fails unless all four checks passed.
 set -eu
 : "${ANDROID_HOME:?set ANDROID_HOME}"
-avd=${1:-khepri37}
+avd=${1:-loci37}
 port=5580
 out=$(mktemp -d)
 root=${0:A:h}/../spikes

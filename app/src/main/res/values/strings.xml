@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lugarly</string>
+    <string name="start_title">Explore your way</string>
+    <string name="start_message">Lugarly for Android is being built.</string>
+</resources>

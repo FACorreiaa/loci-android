@@ -23,6 +23,6 @@ connect-kotlin 0.10.0, protobuf javalite 4.37.1 and OkHttp 5.5.1, binary protobu
 4. **The protobuf Gradle plugin cannot fetch Connect's generator.** It adds an OS name to the file it looks for, and Connect publishes a plain jar. `core/proto/build.gradle.kts` starts the jar itself.
 5. **Validation runs before the sign-in check**, so a bad request reports `INVALID_ARGUMENT` even when signed out.
 6. **Most of a search is tokens**: 836 of 839 events. The app ignores them, so drop them before they reach the main thread.
-7. **Deleting an account failed on production** once it had a chat (a foreign key without a delete rule). Fix: loci-connect-api, branch `fix/delete-account-cascade`. Until it is deployed, do not run `SignedInTest`: it leaves its account behind.
+7. **Deleting an account failed on production** once it had a chat (a foreign key without a delete rule). Fixed by loci-connect-api #221, live since 2026-12-24; `SignedInTest` passes end to end and cleans up after itself.
 8. **A release build compiles and then fails on every call** unless R8 keeps two things that are found by name at run time: message fields (protobuf) and `getDefaultInstance()` (connect-kotlin). The rules ship inside `core:proto`, so every app that uses it gets them.
 9. **R8 drops the types we do not use**: 35 MB of generated source ends up in a 2 MB APK here. The real app will use more of them.

@@ -23,15 +23,25 @@ for _ in {1..180}; do
 done
 
 d install -r "$apk" | tail -1
+# On a first boot the launcher can hang, and its dialog covers the app.
+d shell settings put global hide_error_dialogs 1
 d logcat -c
 d shell input keyevent KEYCODE_WAKEUP
 d shell wm dismiss-keyguard
 d shell am start -W -n $app/com.fernandocorreia.loci.MainActivity | grep -E "Status|TotalTime"
+# A first boot on a busy machine is slow: give the window time to come to the front, then to draw.
+front=
+for _ in {1..60}; do
+    front=$(d shell dumpsys window | grep -m1 "mCurrentFocus=Window" || true)
+    [[ "$front" == *"$app/"* ]] && break
+    sleep 1
+done
 sleep 5
 d logcat -d -s AndroidRuntime:E >"$out/crash.log"
 [[ -n "$shot" ]] && d exec-out screencap -p >"$shot"
-if grep -q "FATAL EXCEPTION" "$out/crash.log" || [[ -z "$(d shell pidof $app)" ]]; then
+if grep -q "FATAL EXCEPTION" "$out/crash.log" || [[ "$front" != *"$app/"* ]]; then
     head -40 "$out/crash.log"
+    echo "in front: $front"
     echo "$avd: FAILED"
     exit 1
 fi

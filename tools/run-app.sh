@@ -37,6 +37,7 @@ for _ in {1..60}; do
     sleep 1
 done
 sleep 5
+front=$(d shell dumpsys window | grep -m1 "mCurrentFocus=Window" || true)
 d logcat -d -s AndroidRuntime:E >"$out/crash.log"
 [[ -n "$shot" ]] && d exec-out screencap -p >"$shot"
 if grep -q "FATAL EXCEPTION" "$out/crash.log" || [[ "$front" != *"$app/"* ]]; then

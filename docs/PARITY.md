@@ -35,6 +35,7 @@ Where the tabs differ from iOS on purpose:
 
 - Back goes to the tab's first page, then to Discover, then leaves the app. That is Android's habit; iOS has no Back button.
 - On a wide window the tabs stand at the side.
+- Tab names do not grow with the system's text size: five of them only just fit across a phone, and larger ones are cut.
 - Tabs and pages come back after the system closed the app. Only the page of an email link does not, because the link holds a secret.
 - A link that waits for a sign-in also survives that.
 

@@ -2,6 +2,7 @@ package com.fernandocorreia.loci.shell
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -49,19 +53,15 @@ private const val MAX_LABEL_SCALE = 1f
 @Composable
 internal fun Shell(state: ShellState, modifier: Modifier = Modifier, page: @Composable (Route) -> Unit) {
     BoxWithConstraints(modifier.fillMaxSize()) {
-        if (maxWidth >= WIDE) {
-            Row {
-                TabRail(state.selected, state::select)
-                Pages(
-                    state,
-                    Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)),
-                    page,
-                )
-            }
-        } else {
-            Column {
-                Pages(state, Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars), page)
-                TabBar(state.selected, state::select)
+        // Turning a phone changes this, so both layouts call Pages from one place: from two, every page would lose its
+        // state each time.
+        val isWide = maxWidth >= WIDE
+        val used = if (isWide) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars
+        Row {
+            if (isWide) TabRail(state.selected, state::select)
+            Column(Modifier.weight(1f)) {
+                Pages(state, Modifier.weight(1f).consumeWindowInsets(used), page)
+                if (!isWide) TabBar(state.selected, state::select)
             }
         }
     }
@@ -116,21 +116,28 @@ private fun TabBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
 @Composable
 private fun TabRail(selected: AppTab, onSelect: (AppTab) -> Unit) {
     NavigationRail(containerColor = LociTheme.colors.card) {
-        AppTab.entries.forEach { tab ->
-            NavigationRailItem(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                icon = { TabIcon(tab, tab == selected) },
-                label = { TabLabel(tab) },
-                colors =
-                    NavigationRailItemDefaults.colors(
-                        selectedIconColor = LociTheme.colors.primary,
-                        selectedTextColor = LociTheme.colors.primary,
-                        indicatorColor = LociTheme.colors.muted,
-                        unselectedIconColor = LociTheme.colors.mutedForeground,
-                        unselectedTextColor = LociTheme.colors.mutedForeground,
-                    ),
-            )
+        // A phone on its side is too short for five: they scroll, or the last would cover the one before.
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(LociTheme.spacing.xs),
+        ) {
+            AppTab.entries.forEach { tab ->
+                NavigationRailItem(
+                    selected = tab == selected,
+                    onClick = { onSelect(tab) },
+                    icon = { TabIcon(tab, tab == selected) },
+                    label = { TabLabel(tab) },
+                    colors =
+                        NavigationRailItemDefaults.colors(
+                            selectedIconColor = LociTheme.colors.primary,
+                            selectedTextColor = LociTheme.colors.primary,
+                            indicatorColor = LociTheme.colors.muted,
+                            unselectedIconColor = LociTheme.colors.mutedForeground,
+                            unselectedTextColor = LociTheme.colors.mutedForeground,
+                        ),
+                )
+            }
         }
     }
 }

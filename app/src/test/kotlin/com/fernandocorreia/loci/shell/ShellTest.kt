@@ -1,20 +1,23 @@
 package com.fernandocorreia.loci.shell
 
 import android.app.Application
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 import com.fernandocorreia.loci.core.domain.link.AppTab
@@ -34,46 +37,29 @@ class ShellTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var state: ShellState
 
-    class Counter : ViewModel() {
-        var made = 0
+    private var width by mutableStateOf(360.dp)
 
-        init {
-            made = ++count
-        }
-
-        override fun onCleared() {
-            cleared++
-        }
-
-        companion object {
-            var count = 0
-            var cleared = 0
-        }
-    }
-
-    /** Shows its route, how often it was tapped, and which view model it got. */
+    /** [dies] gives view models a store that a restoration does not keep, as when the system closed the app. */
     @Composable
-    private fun Probe(route: Route, counter: Counter = viewModel { Counter() }) {
-        var taps by rememberSaveable { mutableIntStateOf(0) }
-        Column {
-            Text("page ${route.contentKey}")
-            Text("model ${counter.made}")
-            TextButton({ taps++ }) { Text("taps $taps") }
+    private fun Content(dies: Boolean) {
+        val lost = remember {
+            object : ViewModelStoreOwner {
+                override val viewModelStore = ViewModelStore()
+            }
+        }
+        val owner = if (dies) lost else checkNotNull(LocalViewModelStoreOwner.current)
+        CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+            state = rememberShellState()
+            LociTheme(false) { Box(Modifier.requiredWidth(width)) { Shell(state) { Probe(it) } } }
         }
     }
 
-    @Composable
-    private fun Content() {
-        state = rememberShellState()
-        LociTheme(false) { Shell(state) { Probe(it) } }
-    }
+    private fun restoration(dies: Boolean) =
+        StateRestorationTester(compose).also { tester -> tester.setContent { Content(dies) } }
 
     @Test
     fun aTabKeepsItsStateAndAPageThatLeavesLosesIt() {
-        Counter.count = 0
-        Counter.cleared = 0
-        val restoration = StateRestorationTester(compose)
-        restoration.setContent { Content() }
+        restoration(dies = false)
         open("loci://trips/t1")
         compose.onNodeWithText("page page-1").assertExists()
         compose.onNodeWithText("taps 0").performClick()
@@ -84,15 +70,35 @@ class ShellTest {
         compose.onNodeWithText("taps 1").assertExists()
         compose.onNodeWithText("model $model").assertExists()
 
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("page page-1").assertExists()
-        compose.onNodeWithText("taps 1").assertExists()
-
         val cleared = Counter.cleared
         open("loci://trips/t1")
         compose.onNodeWithText("page page-2").assertExists()
         compose.onNodeWithText("taps 0").assertExists()
         assertEquals("the page it replaced is gone", cleared + 1, Counter.cleared)
+    }
+
+    @Test
+    fun tabsMovingToTheSideOfAResizedWindowLoseNothing() {
+        restoration(dies = false)
+        open("loci://auth/reset-password?token=secret")
+        compose.onNodeWithText("taps 0").performClick()
+        val model = Counter.count
+        compose.runOnIdle { width = 700.dp }
+        compose.onNodeWithText("taps 1").assertExists()
+        compose.onNodeWithText("model $model").assertExists()
+    }
+
+    @Test
+    fun afterTheSystemClosedTheAppOnlyAnEmailLinksPageIsGone() {
+        val restoration = restoration(dies = true)
+        open("loci://trips/t1")
+        compose.onNodeWithText("taps 0").performClick()
+        open("loci://auth/reset-password?token=secret")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("page root-Profile").assertExists()
+        compose.onNodeWithText("Calendar").performClick()
+        compose.onNodeWithText("page page-1").assertExists()
+        compose.onNodeWithText("taps 1").assertExists()
     }
 
     @Test
@@ -111,6 +117,14 @@ class ShellTest {
         harness.fontScale = 1f
         open("loci://trips/t1")
         harness.capture("tabs_linked_page_dark")
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h320dp-land-xhdpi")
+    fun smallPhoneOnItsSide() {
+        val harness = ScreenshotHarness(compose)
+        harness.show { Shell(rememberShellState()) { ShellPage(it, "ana", onBack = {}, onSignOut = {}) } }
+        harness.capture("tabs_small_landscape")
     }
 
     @Test

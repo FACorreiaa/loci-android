@@ -86,4 +86,5 @@ dependencies {
     implementation(libs.navigation3.ui)
     testImplementation(project(":core:screenshot"))
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }

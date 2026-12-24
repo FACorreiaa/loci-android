@@ -1,12 +1,15 @@
 package com.fernandocorreia.loci.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.core.domain.link.OpenedLink
@@ -85,4 +88,23 @@ internal class ShellState private constructor(saved: Snapshot) {
     }
 }
 
-@Composable internal fun rememberShellState(): ShellState = rememberSaveable(saver = ShellState.Saver) { ShellState() }
+/**
+ * A rotation keeps the state itself, with the page of an email link and what was typed there. Only after the system
+ * closed the app does it come from what was written down.
+ */
+@Composable
+internal fun rememberShellState(alive: LiveShellState = viewModel { LiveShellState() }): ShellState {
+    val saver =
+        Saver<ShellState, String>(
+            save = { with(ShellState.Saver) { save(it) } },
+            restore = { alive.state ?: ShellState.Saver.restore(it) },
+        )
+    val state = rememberSaveable(saver = saver) { alive.state ?: ShellState() }
+    SideEffect { alive.state = state }
+    return state
+}
+
+/** Holds the state through a rotation, in the view model store of the signed-in account. */
+internal class LiveShellState : ViewModel() {
+    var state: ShellState? = null
+}

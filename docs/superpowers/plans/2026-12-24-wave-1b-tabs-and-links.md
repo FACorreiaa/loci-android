@@ -49,30 +49,30 @@
 
 ### 0. Libraries
 
-- [ ] Navigation 3 and its view model store, at Khepri's versions, through a `deps/` branch.
+- [x] Navigation 3 and its view model store, at Khepri's versions, through a `deps/` branch.
 
 ### 1. Link rules (`:core:domain`, `link/`)
 
-- [ ] Port every case of `AppLinkTests` and `SessionLinkTests` but the one named above, and add odd input: a bad percent escape, no host, a user name before the host.
-- [ ] `SessionLink.parse(String)`, `SessionLink.fromData(Map)`, `AppLink.parse(String)`, `AppLink.tab`, `AppLink.isAuthEdge`.
+- [x] Port every case of `AppLinkTests` and `SessionLinkTests` but the one named above, and add odd input: a bad percent escape, no host, a user name before the host.
+- [x] `SessionLink.parse(String)`, `SessionLink.fromData(Map)`, `AppLink.parse(String)`, `AppLink.tab`, `AppLink.isAuthEdge`.
 
 ### 2. Router and invite code
 
-- [ ] `ShellState.open(link)` and `MainViewModel.open(text)`, in place of iOS's `AppRouter`; port `routesToTheOwningTab` and `openURLPrefersSessionLinks`; the waiting link goes when a session ends.
-- [ ] `PendingInvite`, one DataStore, with the injected `Clock`; port its three tests. Sign-up sends it, any sign-in clears it.
+- [x] `ShellState.open(link)` and `MainViewModel.open(text)`, in place of iOS's `AppRouter`; port `routesToTheOwningTab` and `openURLPrefersSessionLinks`; the waiting link goes when a session ends.
+- [x] `PendingInvite`, one DataStore, with the injected `Clock`; port its three tests. Sign-up sends it, any sign-in clears it.
 
 ### 3. Shell (`:app`)
 
-- [ ] Navigation 3 with one back stack per tab, kept across tab changes, rotation and process death; bar on a phone, rail on a wide window.
-- [ ] Profile holds Sign out until 1C.
-- [ ] `loci://` intent filter. An intent is read once.
+- [x] Navigation 3 with one back stack per tab, kept across tab changes, rotation and process death; bar on a phone, rail on a wide window.
+- [x] Profile holds Sign out until 1C.
+- [x] `loci://` intent filter. An intent is read once.
 
 ### 4. Reset password and confirm email (`:feature:auth`)
 
-- [ ] `AuthRepository.resetPassword` and `confirmEmailChange` on the bare client.
-- [ ] Both pages, signed in or out, with iOS's words and errors; view model tests and screenshots.
+- [x] `AuthRepository.resetPassword` and `confirmEmailChange` on the bare client.
+- [x] Both pages, signed in or out, with iOS's words and errors; view model tests and screenshots.
 
 ### 5. Prove it
 
-- [ ] Maestro on Android 9 and 16: each tab, a `loci://` link signed out and then signed in, a web link sent by hand, Back.
-- [ ] `docs/PARITY.md`, with a note that provider sign-in (1F) sends the invite code too, and `README.md`.
+- [x] Maestro on Android 9 and 16: each tab, a `loci://` link signed out and then signed in, a web link sent by hand, Back.
+- [x] `docs/PARITY.md`, with a note that provider sign-in (1F) sends the invite code too, and `README.md`.

@@ -61,7 +61,13 @@ androidComponents {
 }
 
 dependencies {
+    implementation(project(":core:data"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:domain"))
+    implementation(project(":core:network"))
+    implementation(project(":core:session"))
+    implementation(project(":feature:auth"))
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.activity.compose)
     testImplementation(project(":core:screenshot"))
 }

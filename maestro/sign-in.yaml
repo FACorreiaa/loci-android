@@ -28,23 +28,25 @@ appId: com.fernandocorreia.loci.minified
     timeout: 30000
 - tapOn: "Sign out"
 - extendedWaitUntil:
-    visible: "Forgot password.*"
+    visible: "you@example.com"
     timeout: 30000
 - tapOn: "Email"
 - inputText: ${EMAIL}
 - pressKey: Enter
-- inputText: "Wrong-${PASSWORD}"
+# Eight narrow letters, the shortest the server reads: the tap below lands after them, so the erase takes them all.
+- inputText: "iiiiiiii"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: ".*(credentials|password).*"
+    visible: ".*credentials.*"
     timeout: 30000
 - takeScreenshot: 2-wrong-password
 - hideKeyboard
 - tapOn: "Show password"
-- assertVisible: "Wrong-${PASSWORD}"
+- assertVisible: "iiiiiiii"
 - tapOn: "Password"
-- eraseText: 60
+- eraseText: 20
 - inputText: ${PASSWORD}
+- assertVisible: "${PASSWORD}"
 - pressKey: Enter
 - extendedWaitUntil:
     visible: "Signed in as ${USERNAME}.*"
@@ -57,5 +59,6 @@ appId: com.fernandocorreia.loci.minified
     timeout: 30000
 - assertNotVisible: "${EMAIL}"
 - tapOn: "Show password"
+- assertVisible: "Hide password"
 - assertNotVisible: "${PASSWORD}"
 - takeScreenshot: 4-signed-out

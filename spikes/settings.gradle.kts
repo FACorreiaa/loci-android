@@ -15,6 +15,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "loci-spikes"
 
-include(":proto", ":s1")
+include(":proto", ":s1", ":s1app")
 
 project(":proto").projectDir = file("../core/proto")

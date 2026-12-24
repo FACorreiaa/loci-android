@@ -19,6 +19,10 @@ Read `docs/PLAN.md` first. iOS is the spec: read it at `git -C ../loci-ios show 
 
 Never edit `core/proto/src/main/proto`: `tools/sync-proto.sh` writes it. Generated code is not committed.
 
+## Release builds
+
+Test API changes on a minified build too: protobuf and connect-kotlin find things by name, and R8 removes what it cannot see. The keep rules are in `core/proto/src/main/resources/META-INF/proguard/`.
+
 ## No secrets in git
 
 This repo is public. Tokens go in `secrets.properties`, which is ignored.

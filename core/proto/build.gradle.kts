@@ -1,22 +1,25 @@
+import org.gradle.work.DisableCachingByDefault
+
+// Generated code only, so none of the convention plugins: spikes/ builds this module too.
 plugins {
-    id("org.jetbrains.kotlin.jvm")
-    id("com.google.protobuf")
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.protobuf)
 }
 
 kotlin { jvmToolchain(21) }
 
 dependencies {
-    api("com.google.protobuf:protobuf-kotlin-lite:4.37.1")
-    api("com.connectrpc:connect-kotlin:0.10.0")
+    api(libs.protobuf.kotlin.lite)
+    api(libs.connect.kotlin)
 }
 
 // The protobuf plugin adds an OS classifier to every artifact, and Connect's generator is a plain jar without
 // one, so the jar is resolved here and protoc is given a script that starts it.
-val connectGenerator: Configuration by configurations.creating { isCanBeConsumed = false }
+val connectGenerator = configurations.create("connectGenerator") { isCanBeConsumed = false }
 
-dependencies { connectGenerator("com.connectrpc:protoc-gen-connect-kotlin:0.10.0") }
+dependencies { connectGenerator(libs.connect.generator) }
 
-@CacheableTask
+@DisableCachingByDefault(because = "The script names files on this machine")
 abstract class GeneratorLauncher : DefaultTask() {
     @get:Classpath abstract val classpath: ConfigurableFileCollection
 
@@ -41,7 +44,7 @@ val connectLauncher =
     }
 
 protobuf {
-    protoc { artifact = "com.google.protobuf:protoc:4.37.1" }
+    protoc { artifact = libs.protobuf.protoc.get().toString() }
     plugins {
         create("connect") {
             path = layout.buildDirectory.file("connect-generator/protoc-gen-connect-kotlin").get().asFile.path

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android draws while the app starts; LociTheme draws everything after. -->
+    <style name="Theme.Loci" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/obsidian</item>
+    </style>
+</resources>

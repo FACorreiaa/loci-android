@@ -3,11 +3,15 @@
 # Fails unless all four checks passed.
 set -eu
 : "${ANDROID_HOME:?set ANDROID_HOME}"
-avd=${1:-khepri37}
-port=5580
+avd=${1:-loci37}
+port=5592
 out=$(mktemp -d)
 root=${0:A:h}/../spikes
 d() { "$ANDROID_HOME/platform-tools/adb" -s "emulator-$port" "$@"; }
+if "$ANDROID_HOME/platform-tools/adb" devices | grep -q "emulator-$port"; then
+    echo "port $port already has an emulator, and this script would shut it down"
+    exit 1
+fi
 
 (cd "$root" && ./gradlew :s1app:assembleRelease --console=plain -q)
 apk=$root/s1app/build/outputs/apk/release/s1app-release.apk

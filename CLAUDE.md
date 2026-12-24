@@ -15,6 +15,25 @@ Read `docs/PLAN.md` first. iOS is the spec: read it at `git -C ../loci-ios show 
 - **Explicit sign-out:** unregister push, clean up, then call Logout.
 - **Every session end**, a dead token or a deleted account included: end the walk, end the trip day, clear the cache and pending visits, reset entitlements, assistant and analytics, delete the FCM token.
 
+## Modules
+
+- `:app` holds the shell and the routes. A feature is one module, `:feature:<name>` with `id("loci.feature")`, and never depends on another feature.
+- Features never reach `:core:network` or `:core:storage`: they ask `:core:data`. `assertModuleGraph` fails any other edge; change its list only with `docs/PLAN.md`.
+- Rules ported from iOS go in `:core:domain`, plain Kotlin.
+- `:core:proto` uses none of the convention plugins, because `spikes/` builds it too.
+
+## Code
+
+- ktfmt at 120 columns, detekt with zero issues and no baseline, lint warnings are errors.
+- No `!!`. No text in code: `stringResource`. English only, as on iOS.
+- Time and zone come from an injected `Clock`, never `now()` or `ZoneId.systemDefault()` in a feature.
+- State in a `@Singleton` implements `SessionEndCleaner`, so nothing of an account survives it.
+- Colours, type and motion come from `LociTheme`; the values are iOS's, through `loci-client/docs/NATIVE_DESIGN.md`. Bright coral (`accent`) is never text.
+- Every screen has screenshots light, dark, at font scale 2 and on a tablet. Draw them with `ScreenshotHarness`, one `show` per test.
+- Brand drawables are written by `tools/brand_to_vector.py`. Never edit them.
+- Versions live only in `gradle/libs.versions.toml`.
+- After changing a detekt rule, build once in a new Gradle process: detekt keeps the old rules loaded in the running one. That process may be shared with another project on this Mac, so check before stopping it.
+
 ## Protos
 
 Never edit `core/proto/src/main/proto`: `tools/sync-proto.sh` writes it. Generated code is not committed.

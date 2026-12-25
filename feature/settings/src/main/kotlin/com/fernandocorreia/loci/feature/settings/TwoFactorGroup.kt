@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -12,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -113,11 +116,18 @@ private fun Value(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = LociTheme.colors.mutedForeground)
 }
 
+/** Above the button that asked for them, so on a small phone the page has to scroll: they show only this once. */
 @Composable
 private fun RecoveryCodes(codes: List<String>, onHide: () -> Unit) {
+    val top = remember { BringIntoViewRequester() }
+    LaunchedEffect(codes) { top.bringIntoView() }
     LociCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(LociTheme.spacing.md)) {
-            Text(stringResource(R.string.recovery_codes_save), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.recovery_codes_save),
+                Modifier.bringIntoViewRequester(top),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             SelectionContainer {
                 Text(codes.joinToString("\n"), style = LociTheme.textStyles.coordinate, softWrap = false)
             }

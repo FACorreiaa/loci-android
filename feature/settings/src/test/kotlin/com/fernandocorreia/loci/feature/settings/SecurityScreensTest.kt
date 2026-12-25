@@ -3,7 +3,11 @@ package com.fernandocorreia.loci.feature.settings
 import android.app.Application
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -73,6 +77,18 @@ class SecurityScreensTest {
         harness.capture("security_codes_light")
         compose.onNodeWithText("I've saved them").performClick()
         assertEquals(listOf<Any>("saved"), done)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun newRecoveryCodesComeIntoView() {
+        var state by mutableStateOf(off.copy(setup = SETUP))
+        harness.show { Security(state) }
+        compose.onNodeWithText("Cancel").performScrollTo()
+        state = on.copy(recoveryCodes = CODES)
+        compose.waitForIdle()
+        compose.onNodeWithText("Save these recovery codes", substring = true).assertIsDisplayed()
+        compose.onNodeWithText(CODES.first(), substring = true).assertIsDisplayed()
     }
 
     @Test

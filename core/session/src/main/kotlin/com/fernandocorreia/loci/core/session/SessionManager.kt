@@ -66,6 +66,15 @@ constructor(
         kept
     }
 
+    override suspend fun renamed(username: String): Unit = change {
+        val session = current.value
+        if (session is SessionPhase.SignedIn) {
+            // If it cannot be stored now, the next launch shows the old name until the next sign-in.
+            bestEffort { store.update { it?.copy(username = username) } }
+            current.value = session.copy(username = username)
+        }
+    }
+
     override suspend fun signOut(): Unit = change {
         if (current.value is SessionPhase.SignedIn) {
             withTimeoutOrNull(SERVER_STEP_MS) { eachCleaner { it.beforeLogout() } }

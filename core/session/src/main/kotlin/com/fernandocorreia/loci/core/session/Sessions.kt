@@ -24,6 +24,9 @@ public interface Sessions {
     /** Keeps a session the server just gave. False when this phone could not store it. */
     public suspend fun signedIn(session: StoredSession, isNewUser: Boolean): Boolean
 
+    /** The person changed their username. Nothing happens without a session. */
+    public suspend fun renamed(username: String)
+
     /** The person signs out. A server that does not answer holds it up for seconds at most. */
     public suspend fun signOut()
 }

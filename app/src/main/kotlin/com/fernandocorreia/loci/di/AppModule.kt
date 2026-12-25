@@ -22,7 +22,7 @@ internal object AppModule {
     @ApplicationScope
     fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    @Provides fun clock(): Clock = Clock.systemUTC()
+    @Provides fun clock(): Clock = DeviceClock
 
     @Provides
     fun api(): ApiConfig =

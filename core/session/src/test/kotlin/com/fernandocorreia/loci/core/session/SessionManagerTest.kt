@@ -67,6 +67,23 @@ class SessionManagerTest {
     }
 
     @Test
+    fun aNewUsernameIsStoredWithTheSameTokens() = runTest {
+        val manager = signedIn()
+        manager.renamed("anna")
+        assertEquals(SessionPhase.SignedIn("u1", "anna"), manager.phase.value)
+        assertEquals(session().copy(username = "anna"), store.session)
+    }
+
+    @Test
+    fun aNewUsernameWithoutASessionChangesNothing() = runTest {
+        val manager = manager()
+        manager.start()
+        manager.renamed("anna")
+        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertNull(store.session)
+    }
+
+    @Test
     fun aSessionThatCannotBeStoredIsNotASignIn() = runTest {
         val manager = manager()
         manager.start()

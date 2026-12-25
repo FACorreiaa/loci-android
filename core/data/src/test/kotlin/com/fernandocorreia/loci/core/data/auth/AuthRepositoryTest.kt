@@ -1,20 +1,11 @@
 package com.fernandocorreia.loci.core.data.auth
 
-import com.connectrpc.BidirectionalStreamInterface
-import com.connectrpc.ClientOnlyStreamInterface
 import com.connectrpc.Code
 import com.connectrpc.ConnectException
-import com.connectrpc.Headers
-import com.connectrpc.MethodSpec
-import com.connectrpc.ProtocolClientInterface
-import com.connectrpc.ResponseMessage
-import com.connectrpc.ServerOnlyStreamInterface
-import com.connectrpc.UnaryBlockingCall
-import com.connectrpc.http.Cancelable
+import com.fernandocorreia.loci.core.data.FakeClient
+import com.fernandocorreia.loci.core.data.FakeSessions
 import com.fernandocorreia.loci.core.domain.ApiError
 import com.fernandocorreia.loci.core.domain.ApiResult
-import com.fernandocorreia.loci.core.session.SessionPhase
-import com.fernandocorreia.loci.core.session.Sessions
 import com.fernandocorreia.loci.core.storage.PendingInvite
 import com.fernandocorreia.loci.core.storage.StoredSession
 import com.fernandocorreia.proto.loci.auth.ConfirmEmailChangeRequest
@@ -25,7 +16,6 @@ import com.fernandocorreia.proto.loci.auth.ResetPasswordRequest
 import com.fernandocorreia.proto.loci.auth.VerifyMFARequest
 import com.fernandocorreia.proto.loci.auth.loginResponse
 import com.fernandocorreia.proto.loci.common.response
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -180,69 +170,5 @@ class AuthRepositoryTest {
         override suspend fun clear() {
             kept = null
         }
-    }
-
-    private class FakeSessions : Sessions {
-        override val phase = MutableStateFlow<SessionPhase>(SessionPhase.SignedOut)
-        var kept: Pair<StoredSession, Boolean>? = null
-        var keeps = true
-
-        override suspend fun start() = Unit
-
-        override suspend fun signedIn(session: StoredSession, isNewUser: Boolean): Boolean {
-            if (keeps) kept = session to isNewUser
-            return keeps
-        }
-
-        override suspend fun signOut() = Unit
-    }
-
-    /** Replies by method name: a message, or the exception to fail with. */
-    private class FakeClient : ProtocolClientInterface {
-        val replies = mutableMapOf<String, Any>()
-        val sent = mutableListOf<Any>()
-
-        override suspend fun <Input : Any, Output : Any> unary(
-            request: Input,
-            headers: Headers,
-            methodSpec: MethodSpec<Input, Output>,
-        ): ResponseMessage<Output> {
-            sent += request
-            return when (val reply = replies.getValue(methodSpec.path.substringAfterLast('/'))) {
-                is ConnectException -> ResponseMessage.Failure(reply, emptyMap(), emptyMap())
-                else -> {
-                    val message = requireNotNull(methodSpec.responseClass.java.cast(reply))
-                    ResponseMessage.Success(message, emptyMap(), emptyMap())
-                }
-            }
-        }
-
-        override fun <Input : Any, Output : Any> unary(
-            request: Input,
-            headers: Headers,
-            methodSpec: MethodSpec<Input, Output>,
-            onResult: (ResponseMessage<Output>) -> Unit,
-        ): Cancelable = error("not used")
-
-        override fun <Input : Any, Output : Any> unaryBlocking(
-            request: Input,
-            headers: Headers,
-            methodSpec: MethodSpec<Input, Output>,
-        ): UnaryBlockingCall<Output> = error("not used")
-
-        override suspend fun <Input : Any, Output : Any> stream(
-            headers: Headers,
-            methodSpec: MethodSpec<Input, Output>,
-        ): BidirectionalStreamInterface<Input, Output> = error("not used")
-
-        override suspend fun <Input : Any, Output : Any> serverStream(
-            headers: Headers,
-            methodSpec: MethodSpec<Input, Output>,
-        ): ServerOnlyStreamInterface<Input, Output> = error("not used")
-
-        override suspend fun <Input : Any, Output : Any> clientStream(
-            headers: Headers,
-            methodSpec: MethodSpec<Input, Output>,
-        ): ClientOnlyStreamInterface<Input, Output> = error("not used")
     }
 }

@@ -54,6 +54,19 @@ constructor(
             }
             .await()
 
+    /**
+     * Runs [call] with a good access token and the refresh token that belongs to it. No refresh starts until it is
+     * done: that would replace the refresh token the server is about to look for. Null without a session or a good
+     * token.
+     */
+    suspend fun <T> hold(call: suspend (StoredSession) -> T): T? {
+        accessToken() ?: return null
+        return lock.withLock {
+            running?.join()
+            stored()?.let { call(it) }
+        }
+    }
+
     private suspend fun refresh(rejected: String): String? {
         val session = stored()
         // Another call may have replaced the refused token while this one was on its way.

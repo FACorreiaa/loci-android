@@ -4,8 +4,8 @@ plugins {
 }
 
 dependencies {
+    api(project(":core:domain"))
     api(project(":core:storage"))
-    implementation(project(":core:domain"))
     implementation(project(":core:network"))
     implementation(project(":core:proto"))
     implementation(libs.kotlinx.coroutines.core)

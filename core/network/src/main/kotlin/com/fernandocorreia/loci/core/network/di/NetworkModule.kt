@@ -4,6 +4,7 @@ import com.connectrpc.ProtocolClientInterface
 import com.fernandocorreia.loci.core.network.ApiConfig
 import com.fernandocorreia.loci.core.network.AuthorizedClient
 import com.fernandocorreia.loci.core.network.Bare
+import com.fernandocorreia.loci.core.network.SendOnce
 import com.fernandocorreia.loci.core.network.TokenSource
 import com.fernandocorreia.loci.core.network.apiClient
 import dagger.Module
@@ -21,4 +22,10 @@ internal object NetworkModule {
     @Singleton
     fun authorized(@Bare bare: ProtocolClientInterface, tokens: TokenSource): ProtocolClientInterface =
         AuthorizedClient(bare, tokens)
+
+    @Provides
+    @Singleton
+    @SendOnce
+    fun sendOnce(@Bare bare: ProtocolClientInterface, tokens: TokenSource): ProtocolClientInterface =
+        AuthorizedClient(bare, tokens, repeats = false)
 }

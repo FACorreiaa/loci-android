@@ -3,6 +3,7 @@ plugins { id("loci.feature") }
 dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:domain"))
+    implementation(project(":core:session"))
     implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     testImplementation(project(":core:screenshot"))

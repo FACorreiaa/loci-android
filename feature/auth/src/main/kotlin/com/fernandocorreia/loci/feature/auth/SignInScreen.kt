@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,16 +51,24 @@ import com.fernandocorreia.loci.core.designsystem.component.Lockup
 import com.fernandocorreia.loci.core.designsystem.component.Mascot
 import com.fernandocorreia.loci.core.designsystem.component.SegmentedTabs
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
+import com.fernandocorreia.loci.core.session.SignOutReason
 
-/** Sign in or create an account. The app leaves it by itself once there is a session. */
+/**
+ * Sign in or create an account. The app leaves it by itself once there is a session. It says why the last one ended.
+ */
 @Composable
-public fun SignInScreen(modifier: Modifier = Modifier) {
-    SignInRoute(modifier)
+public fun SignInScreen(signedOutBy: SignOutReason?, modifier: Modifier = Modifier) {
+    SignInRoute(signedOutBy, modifier)
 }
 
 @Composable
-private fun SignInRoute(modifier: Modifier = Modifier, viewModel: SignInViewModel = hiltViewModel()) {
+private fun SignInRoute(
+    signedOutBy: SignOutReason?,
+    modifier: Modifier = Modifier,
+    viewModel: SignInViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, signedOutBy) { viewModel.explain(signedOutBy) }
     var forgotPassword by rememberSaveable { mutableStateOf(false) }
     SignInContent(
         state = state,

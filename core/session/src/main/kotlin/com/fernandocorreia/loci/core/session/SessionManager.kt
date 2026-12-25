@@ -50,7 +50,8 @@ constructor(
         if (current.value == SessionPhase.Launching) {
             val session = stored()
             current.value =
-                if (session == null) SessionPhase.SignedOut else SessionPhase.SignedIn(session.userId, session.username)
+                if (session == null) SessionPhase.SignedOut()
+                else SessionPhase.SignedIn(session.userId, session.username)
         }
     }
 
@@ -75,12 +76,13 @@ constructor(
         }
     }
 
-    override suspend fun signOut(): Unit = change {
+    override suspend fun signOut(reason: SignOutReason?): Unit = change {
         if (current.value is SessionPhase.SignedIn) {
-            withTimeoutOrNull(SERVER_STEP_MS) { eachCleaner { it.beforeLogout() } }
+            val hasAccount = reason != SignOutReason.AccountDeleted
+            if (hasAccount) withTimeoutOrNull(SERVER_STEP_MS) { eachCleaner { it.beforeLogout() } }
             eachCleaner { it.clean() }
-            withTimeoutOrNull(SERVER_STEP_MS) { bestEffort { logout() } }
-            forget()
+            if (hasAccount) withTimeoutOrNull(SERVER_STEP_MS) { bestEffort { logout() } }
+            forget(reason)
         }
     }
 
@@ -97,9 +99,9 @@ constructor(
     }
 
     /** Clears after the phase too, for what a screen wrote while it was still showing. */
-    private suspend fun forget() {
+    private suspend fun forget(reason: SignOutReason? = null) {
         bestEffort { store.replace(null) }
-        current.value = SessionPhase.SignedOut
+        current.value = SessionPhase.SignedOut(reason)
         eachCleaner { it.clean() }
     }
 

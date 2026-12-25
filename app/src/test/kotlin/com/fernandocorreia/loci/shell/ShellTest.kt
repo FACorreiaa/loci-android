@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fernandocorreia.loci.R
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.core.domain.link.OpenedLink
@@ -106,7 +107,7 @@ class ShellTest {
         val harness = ScreenshotHarness(compose)
         harness.show {
             state = rememberShellState()
-            Shell(state) { ShellPage(it, "ana", onBack = state::back, onSignOut = {}) }
+            Shell(state) { ShellPage(it, state) { ComingSoon(R.string.tab_profile) } }
         }
         harness.capture("tabs_light")
         compose.runOnIdle { state.select(AppTab.Profile) }
@@ -123,7 +124,10 @@ class ShellTest {
     @Config(qualifiers = "w640dp-h320dp-land-xhdpi")
     fun smallPhoneOnItsSide() {
         val harness = ScreenshotHarness(compose)
-        harness.show { Shell(rememberShellState()) { ShellPage(it, "ana", onBack = {}, onSignOut = {}) } }
+        harness.show {
+            state = rememberShellState()
+            Shell(state) { ShellPage(it, state) {} }
+        }
         harness.capture("tabs_small_landscape")
     }
 
@@ -131,7 +135,10 @@ class ShellTest {
     @Config(qualifiers = "w840dp-h900dp-xhdpi")
     fun tablet() {
         val harness = ScreenshotHarness(compose)
-        harness.show { Shell(rememberShellState()) { ShellPage(it, "ana", onBack = {}, onSignOut = {}) } }
+        harness.show {
+            state = rememberShellState()
+            Shell(state) { ShellPage(it, state) {} }
+        }
         harness.capture("tabs_tablet")
     }
 

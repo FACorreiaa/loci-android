@@ -23,7 +23,7 @@ include(":core:proto", ":core:designsystem", ":core:screenshot")
 
 include(":core:domain", ":core:storage", ":core:network", ":core:session", ":core:data")
 
-include(":feature:auth")
+include(":feature:auth", ":feature:settings")
 
 include(":detekt-rules")
 

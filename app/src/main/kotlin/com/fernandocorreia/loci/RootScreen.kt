@@ -21,8 +21,10 @@ import com.fernandocorreia.loci.core.session.SessionPhase
 import com.fernandocorreia.loci.feature.auth.ConfirmEmailScreen
 import com.fernandocorreia.loci.feature.auth.ResetPasswordScreen
 import com.fernandocorreia.loci.feature.auth.SignInScreen
+import com.fernandocorreia.loci.shell.Hub
 import com.fernandocorreia.loci.shell.Shell
 import com.fernandocorreia.loci.shell.ShellPage
+import com.fernandocorreia.loci.shell.ShellState
 import com.fernandocorreia.loci.shell.rememberShellState
 
 /** The session decides what the app shows, and [link] what it opens on. */
@@ -33,6 +35,7 @@ internal fun RootScreen(
     onLinkOpen: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    hub: @Composable (String, ShellState) -> Unit = { username, state -> Hub(username, state, onSignOut) },
 ) {
     Surface(modifier.fillMaxSize(), color = LociTheme.colors.background) {
         // One screen per account: a new username must not throw away the tabs' pages.
@@ -40,7 +43,7 @@ internal fun RootScreen(
             when (shown) {
                 SessionPhase.Launching -> Unit
                 SessionPhase.SignedOut -> SignedOut((link as? OpenedLink.Page)?.link, onLinkOpen)
-                is SessionPhase.SignedIn -> OwnState { SignedIn(shown.username, link, onLinkOpen, onSignOut) }
+                is SessionPhase.SignedIn -> OwnState { SignedIn(link, onLinkOpen) { hub(shown.username, it) } }
             }
         }
     }
@@ -75,7 +78,7 @@ private fun SignedOut(link: AppLink?, onLinkOpen: () -> Unit) {
 }
 
 @Composable
-private fun SignedIn(username: String, link: OpenedLink?, onLinkOpen: () -> Unit, onSignOut: () -> Unit) {
+private fun SignedIn(link: OpenedLink?, onLinkOpen: () -> Unit, hub: @Composable (ShellState) -> Unit) {
     val state = rememberShellState()
     val taken by rememberUpdatedState(onLinkOpen)
     LaunchedEffect(link) {
@@ -84,7 +87,7 @@ private fun SignedIn(username: String, link: OpenedLink?, onLinkOpen: () -> Unit
             taken()
         }
     }
-    Shell(state) { route -> ShellPage(route, username, onBack = state::back, onSignOut = onSignOut) }
+    Shell(state) { route -> ShellPage(route, state) { hub(state) } }
 }
 
 /**

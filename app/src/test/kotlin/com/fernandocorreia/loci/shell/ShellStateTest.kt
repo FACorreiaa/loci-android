@@ -6,6 +6,8 @@ import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.core.domain.link.OpenedLink
 import com.fernandocorreia.loci.core.domain.link.SearchDestination
 import com.fernandocorreia.loci.core.domain.link.SessionLink
+import com.fernandocorreia.loci.feature.settings.SettingsPage
+import com.fernandocorreia.loci.feature.settings.YouSection
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -64,6 +66,33 @@ class ShellStateTest {
         assertEquals(AppTab.Calendar to 1, state.selected to state.stack(AppTab.Calendar).size)
         state.back()
         assertEquals(AppTab.Discover, state.selected)
+    }
+
+    @Test
+    fun aSecondTapWhileThePageOpensDoesNothing() {
+        val hub = Route.Root(AppTab.Profile)
+        val profile = Route.Setting(SettingsPage.Profile)
+        state.select(AppTab.Profile)
+        state.push(hub, Route.Settings)
+        state.push(hub, Route.Settings)
+        state.push(hub, Route.Section(YouSection.Boards))
+        state.push(Route.Settings, profile)
+        assertEquals(listOf(hub, Route.Settings, profile), state.stack(AppTab.Profile))
+        state.close(profile)
+        state.close(profile)
+        assertEquals(listOf(hub, Route.Settings), state.stack(AppTab.Profile))
+    }
+
+    @Test
+    fun everyPageOfTheHubSurvivesBeingSaved() {
+        val pages = YouSection.entries.map(Route::Section) + Route.Settings + SettingsPage.entries.map(Route::Setting)
+        state.select(AppTab.Profile)
+        for (page in pages) {
+            state.push(state.stack(AppTab.Profile).last(), page)
+        }
+        val restored = ShellState.Saver.restore(save())?.stack(AppTab.Profile)
+        assertEquals(state.stack(AppTab.Profile), restored)
+        assertEquals(pages.size + 1, restored?.map { it.contentKey }?.distinct()?.size)
     }
 
     @Test

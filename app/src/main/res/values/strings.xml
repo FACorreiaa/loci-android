@@ -6,9 +6,6 @@
     <string name="tab_assistant">Assistant</string>
     <string name="tab_saved">Saved</string>
     <string name="tab_profile">Profile</string>
-    <string name="back">Back</string>
-    <string name="sign_out">Sign out</string>
-    <string name="signed_in_as">Signed in as %1$s</string>
     <string name="coming_soon">Coming in the next update.</string>
 
     <string name="page_results">Results</string>

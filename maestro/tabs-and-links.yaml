@@ -1,0 +1,67 @@
+# After sign-in.yaml, on the same server: a link opened signed out waits for the sign-in and opens once, each tab keeps
+# its page, Back goes to the tab's first page, then to Discover. A lociai.fyi link reaches the app by itself only once
+# the site names the app (slice 1G), so here it is sent by hand in e2e.yml.
+appId: com.fernandocorreia.loci.minified
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "you@example.com"
+    timeout: 60000
+- openLink: "loci://auth/confirm-email-change?token=not-a-real-token"
+- extendedWaitUntil:
+    visible: "Could not confirm"
+    timeout: 30000
+- takeScreenshot: 5-email-link
+- tapOn: "Done"
+- openLink: "loci://trips/t1"
+- extendedWaitUntil:
+    visible: "you@example.com"
+    timeout: 30000
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Trip"
+    timeout: 30000
+- takeScreenshot: 6-link-after-sign-in
+- tapOn: "Saved"
+- assertNotVisible: "Trip"
+- tapOn: "Calendar"
+- assertVisible: "Trip"
+- back
+- assertNotVisible: "Trip"
+- assertVisible: "Coming in the next update."
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Discover"
+    timeout: 30000
+- assertNotVisible: "Trip"
+- openLink: "loci://itinerary?sessionId=s1"
+- extendedWaitUntil:
+    visible: "Results"
+    timeout: 30000
+- takeScreenshot: 7-result-link
+# Turning the phone moves the tabs to the side. The page of an email link stays, with what was typed.
+- openLink: "loci://auth/reset-password?token=not-a-real-token"
+- extendedWaitUntil:
+    visible: "New password"
+    timeout: 30000
+- tapOn: "New password"
+- inputText: "short"
+- pressKey: Enter
+- inputText: "short"
+- pressKey: Enter
+- assertVisible: "Use at least 8 characters."
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "Use at least 8 characters."
+    timeout: 30000
+- takeScreenshot: 7-turned
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "Use at least 8 characters."
+    timeout: 30000

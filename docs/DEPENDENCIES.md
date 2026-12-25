@@ -3,7 +3,7 @@
 Written by `tools/check_dependencies.py`; do not edit. Vulnerabilities are from osv.dev and
 licences from each package's POM.
 
-Checked 2026-12-24: 791 packages in the build, 159 of them in the app.
+Checked 2026-12-24: 801 packages in the build, 165 of them in the app.
 
 ## Version catalog
 
@@ -19,6 +19,9 @@ Checked 2026-12-24: 791 packages in the build, 159 of them in the app.
 | `androidx.datastore:datastore-preferences` | 1.3.0 | Apache-2.0 | none |
 | `androidx.hilt:hilt-lifecycle-viewmodel-compose` | 1.4.0 | Apache-2.0 | none |
 | `androidx.lifecycle:lifecycle-runtime-compose` | 2.11.1 | Apache-2.0 | none |
+| `androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.1 | Apache-2.0 | none |
+| `androidx.navigation3:navigation3-runtime` | 1.2.2 | Apache-2.0 | none |
+| `androidx.navigation3:navigation3-ui` | 1.2.2 | Apache-2.0 | none |
 | `androidx.test.ext:junit` | 1.3.0 | Apache-2.0 | none |
 | `com.android.tools.build:gradle` | 9.5.2 | Apache-2.0 | none |
 | `com.connectrpc:connect-kotlin` | 0.10.0 | Apache-2.0 | none |
@@ -143,13 +146,16 @@ Checked 2026-12-24: 791 packages in the build, 159 of them in the app.
 | `androidx.lifecycle:lifecycle-viewmodel-compose` | 2.11.1 | Apache-2.0 | none |
 | `androidx.lifecycle:lifecycle-viewmodel-compose-android` | 2.11.1 | Apache-2.0 | none |
 | `androidx.lifecycle:lifecycle-viewmodel-ktx` | 2.11.1 | Apache-2.0 | none |
+| `androidx.lifecycle:lifecycle-viewmodel-navigation3-android` | 2.11.1 | Apache-2.0 | none |
 | `androidx.lifecycle:lifecycle-viewmodel-savedstate` | 2.11.1 | Apache-2.0 | none |
 | `androidx.lifecycle:lifecycle-viewmodel-savedstate-android` | 2.11.1 | Apache-2.0 | none |
 | `androidx.loader:loader` | 1.0.0 | Apache-2.0 | none |
-| `androidx.navigationevent:navigationevent` | 1.1.0 | Apache-2.0 | none |
-| `androidx.navigationevent:navigationevent-android` | 1.1.0 | Apache-2.0 | none |
-| `androidx.navigationevent:navigationevent-compose` | 1.1.0 | Apache-2.0 | none |
-| `androidx.navigationevent:navigationevent-compose-android` | 1.1.0 | Apache-2.0 | none |
+| `androidx.navigation3:navigation3-runtime-android` | 1.2.2 | Apache-2.0 | none |
+| `androidx.navigation3:navigation3-ui-android` | 1.2.2 | Apache-2.0 | none |
+| `androidx.navigationevent:navigationevent` | 1.1.1 | Apache-2.0 | none |
+| `androidx.navigationevent:navigationevent-android` | 1.1.1 | Apache-2.0 | none |
+| `androidx.navigationevent:navigationevent-compose` | 1.1.1 | Apache-2.0 | none |
+| `androidx.navigationevent:navigationevent-compose-android` | 1.1.1 | Apache-2.0 | none |
 | `androidx.profileinstaller:profileinstaller` | 1.4.0 | Apache-2.0 | none |
 | `androidx.savedstate:savedstate` | 1.5.0 | Apache-2.0 | none |
 | `androidx.savedstate:savedstate-android` | 1.5.0 | Apache-2.0 | none |

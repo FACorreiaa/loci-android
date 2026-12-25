@@ -6,7 +6,7 @@ Native Kotlin and Jetpack Compose, one to one with the iOS app (`loci-ios`), on 
 - What is done: [docs/PARITY.md](docs/PARITY.md)
 - Spike results: [docs/spikes](docs/spikes)
 
-**State:** Wave 1. Signing in with email works; behind it is a stand-in for the five tabs. The map, walk, Google/Apple sign-in and visit spikes are not done.
+**State:** Wave 1. Signing in with email works, and so do the five tabs and every `loci://` link. Most pages behind them still say "Coming in the next update." The map, walk, Google/Apple sign-in and visit spikes are not done.
 
 ## Build
 
@@ -31,7 +31,7 @@ Works for `debug` and `minified`. A `release` build always uses production.
 
 ### End to end
 
-Push to a branch named `e2e/<anything>`, or start the "End to end" workflow by hand: it builds the API from `loci-connect-api`, starts it on an empty database and runs `maestro/` against the released code on Android 9 and 16. Screenshots and the API's log are in its artifacts. No account is made on production.
+Push to a branch named `e2e/<anything>`, or start the "End to end" workflow by hand: it builds the API from `loci-connect-api`, starts it on an empty database and runs `maestro/run.sh` against the released code on Android 9 and 16. Screenshots and the API's log are in its artifacts. No account is made on production.
 
 ## Dependencies
 

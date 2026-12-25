@@ -5,6 +5,7 @@ plugins {
     id("loci.compose")
     id("loci.hilt")
     id("loci.screenshot")
+    alias(libs.plugins.kotlin.serialization)
 }
 
 /** Keys and passwords, never in git: `secrets.properties` here, environment variables with the same names on CI. */
@@ -75,8 +76,15 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:network"))
     implementation(project(":core:session"))
+    implementation(project(":core:storage"))
     implementation(project(":feature:auth"))
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.activity.compose)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
     testImplementation(project(":core:screenshot"))
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }

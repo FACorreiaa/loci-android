@@ -39,4 +39,22 @@
     <string name="reset_message">Enter your email address and we will send you instructions to reset your password.</string>
     <string name="reset_send">Send Reset Link</string>
     <string name="reset_sent">Check your email for instructions to reset your password.</string>
+
+    <string name="done">Done</string>
+    <string name="new_password_title">Reset password</string>
+    <string name="new_password">New password</string>
+    <string name="new_password_repeat">Repeat new password</string>
+    <string name="new_password_save">Set new password</string>
+    <string name="new_password_missing">Enter a new password.</string>
+    <string name="new_password_short">Use at least 8 characters.</string>
+    <string name="new_password_different">Those passwords don\'t match.</string>
+    <string name="new_password_failed">Could not reset your password. Ask for a new link.</string>
+    <string name="new_password_done">Your password is changed.</string>
+    <string name="new_password_done_message">Sign in with it on every device that still has the old one.</string>
+
+    <string name="new_email_working">Confirming your new email…</string>
+    <string name="new_email_done">Email changed</string>
+    <string name="new_email_done_message">Sign in with the new address from now on.</string>
+    <string name="new_email_failed">Could not confirm</string>
+    <string name="new_email_expired">This link has expired. Start the change again from Settings.</string>
 </resources>

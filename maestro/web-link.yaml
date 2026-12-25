@@ -1,0 +1,7 @@
+# run.sh has just sent the app https://lociai.fyi/friends?tab=leaderboard, while it was open and signed in.
+appId: com.fernandocorreia.loci.minified
+---
+- extendedWaitUntil:
+    visible: "Leaderboard"
+    timeout: 30000
+- takeScreenshot: 8-web-link

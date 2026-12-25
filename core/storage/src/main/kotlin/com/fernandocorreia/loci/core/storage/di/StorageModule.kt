@@ -6,14 +6,17 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.fernandocorreia.loci.core.domain.ApplicationScope
+import com.fernandocorreia.loci.core.storage.DataStorePendingInvite
 import com.fernandocorreia.loci.core.storage.DataStoreSessionStore
 import com.fernandocorreia.loci.core.storage.KeystoreTokenCipher
+import com.fernandocorreia.loci.core.storage.PendingInvite
 import com.fernandocorreia.loci.core.storage.SessionStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.time.Clock
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,5 +37,22 @@ internal object StorageModule {
                 context.preferencesDataStoreFile("session")
             },
             KeystoreTokenCipher(),
+        )
+
+    @Provides
+    @Singleton
+    fun pendingInvite(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+        clock: Clock,
+    ): PendingInvite =
+        DataStorePendingInvite(
+            PreferenceDataStoreFactory.create(
+                corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+                scope = scope + Dispatchers.IO,
+            ) {
+                context.preferencesDataStoreFile("invite")
+            },
+            clock,
         )
 }

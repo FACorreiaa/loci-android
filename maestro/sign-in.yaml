@@ -19,13 +19,17 @@ appId: com.fernandocorreia.loci.minified
 - takeScreenshot: 1-create-account
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Signed in as ${USERNAME}.*"
+    visible: "Profile"
     timeout: 30000
+- tapOn: "Profile"
+- assertVisible: "Signed in as ${USERNAME}"
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Signed in as ${USERNAME}.*"
+    visible: "Profile"
     timeout: 30000
+- tapOn: "Profile"
+- assertVisible: "Signed in as ${USERNAME}"
 - tapOn: "Sign out"
 - extendedWaitUntil:
     visible: "you@example.com"
@@ -50,8 +54,10 @@ appId: com.fernandocorreia.loci.minified
 - assertVisible: "${PASSWORD}"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Signed in as ${USERNAME}.*"
+    visible: "Profile"
     timeout: 30000
+- tapOn: "Profile"
+- assertVisible: "Signed in as ${USERNAME}"
 - takeScreenshot: 3-signed-in
 # With no relaunch in between: the form must have forgotten the account. The example address shows only when it is empty.
 - tapOn: "Sign out"

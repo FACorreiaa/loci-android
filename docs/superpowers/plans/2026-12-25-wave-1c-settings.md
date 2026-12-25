@@ -94,3 +94,35 @@ Rows whose page is not built open "Coming in the next update.", as links already
 ### 6. Ledger
 
 - [x] `docs/PARITY.md`: one row per page, the differences above, and the events not sent yet.
+
+# 1C.2: Security, Your data, the invite sheet
+
+**Decided:**
+
+- **`@SendOnce`,** a third client: it adds the token and never repeats. For the calls above and `RevokeSession`, whose "session not found" is `UNAUTHENTICATED` too.
+- **`Sessions.signOut(reason)`** and `SessionPhase.SignedOut(reason)`. `PasswordChanged` is a normal sign-out, so the push registration goes while the access token still works. `AccountDeleted` skips the two server steps. The sign-in screen says which it was.
+- **`Devices` in `:core:session`.** `TokenKeeper` starts no refresh while its call is on the way: the server deletes the old session before it stores the new one, so a token read a moment too early would end this phone's session with the others.
+- **No row marked as this phone:** no button to end any of them.
+- **Turning two-factor off also takes a recovery code,** as on the web. iOS takes only the app's code. Never both fields: an empty one is refused.
+- **Export:** fetched first, then the system's "save document". Fetched again if the app was closed behind that dialog. Nothing is left on the phone but the file the person saved.
+- **QR codes:** the encoder of ZXing 3.5.4, drawn in `:core:designsystem` (`LociQrCode`), dark on white in both themes. 3.6.0 was six days old.
+- **The end-to-end server gets a two-factor key,** and `maestro/totp.js` works out the code from the setup key on screen.
+
+## Review focus for 1C.2
+
+1. A wrong password or code: one request, no refresh, the typed text stays, the server's lockout sentence shows.
+2. Leaving the page while the password changes or the account goes: it finishes, and the session ends.
+3. Turning the phone while recovery codes show: they stay. After the system closed the app: gone, and never written down.
+4. A server without two-factor: that group is not there and the rest of Security works.
+5. No authenticator app, no app to save or share with: a sentence, not a crash.
+
+## Tasks for 1C.2
+
+- [x] **Rules** (`:core:domain`, `account/`): `EmailChange.problem(password, email)`, `EmailChange.normalise`; `PasswordChange.problem`; `DeviceName.of(userAgent)`. Port `emailChangeRulesAndRequest`.
+- [x] **Network:** `SendOnce`, tested in `AuthorizedClientTest`: one request, nothing refused.
+- [x] **Session:** `signOut(reason)`, `Devices` (`list`, `endOthers`), `TokenKeeper.hold`.
+- [x] **Data:** `SecurityRepository`, `TwoFactorRepository`, `AccountDataRepository`, `InviteRepository`; `MfaAnswer.of(text)`: six digits are a code, anything else a recovery code.
+- [x] **Shared pieces:** `LociQrCode`, `LociButtonStyle.Danger`, copying to the clipboard as sensitive.
+- [x] **Screens and routes:** Security, Change password, Change email, Your data, the invite sheet, each with view model tests and screenshots.
+- [x] **End to end:** `maestro/security.yaml`, last, because it deletes the account.
+- [x] **Ledger.**

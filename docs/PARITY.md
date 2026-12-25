@@ -22,12 +22,12 @@ git -C ../loci-ios log --oneline 8584b9a8..origin/main -- loci/loci/Features
 | Main: `MainTabView`, `AppLinkDestination` | Five tabs: Discover, Calendar, Assistant, Saved, Profile; every link opens its tab. Pages of later waves say "Coming in the next update." | `app` | done |
 | Main: toasts | Undo and points toasts; rate prompt | `app` | todo |
 | Profile: `ProfileView`, `YouSection` | You hub: rank and streak, plan, a row for every section, Settings, about, GeoNames credit, sign out | `settings` | done |
-| Profile: invite sheet | Invite friends, with a QR code | `settings` | todo (1C.2) |
+| Profile: invite sheet | Invite friends, with a QR code | `settings` | done |
 | Settings: `SettingsView` | The list of settings pages. Those not built say "Coming in the next update." | `settings` | done |
 | Settings: `AccountProfileView` | Name, contact, home, about you | `settings` | done |
 | Settings: `LocaleSettingsView` | Time zone, units, currency | `settings` | done |
-| Settings: `SecuritySettingsView`, `ChangeEmailView` | Password, email, two-factor codes, devices | `settings` | todo (1C.2) |
-| Settings: `AccountDataView` | Export; delete the account | `settings` | todo (1C.2) |
+| Settings: `SecuritySettingsView`, `ChangeEmailView` | Password, email, two-factor codes, devices | `settings` | done |
+| Settings: `AccountDataView` | Export; delete the account | `settings` | done |
 | Settings: `TravelProfilesView`, `TagsSettingsView` | Travel profiles; interests; tags | `settings` | todo (1C.3) |
 | Settings: `PersonalizationSettingsView`, `MemoryView`, `StandingTasksView` | Taste and privacy; what Lugarly remembers; standing tasks | `settings` | todo (1C.3) |
 | Settings: `ConnectionsView` | Assistant keys; model key; Telegram; outbound servers | `settings` | todo (1C.4) |
@@ -59,7 +59,18 @@ Where the hub and Settings differ from iOS on purpose:
 - A phone number may be typed with spaces, dots, dashes and brackets. A wrong number or username is explained before it is sent.
 - A currency or time zone set elsewhere that the lists do not have still shows, and saving something else keeps it.
 
-Analytics events not sent yet, because analytics is not built: `signup_completed`, `password_reset`, `email_change_confirmed`, `discord_link_clicked`.
+Where Security, Your data and the invite sheet differ from iOS on purpose:
+
+- A new password signs every device out, this one too. The page says so first, as on the web, and the sign-in page says why it is there. iOS signs the person out later, without a word.
+- Two-factor can be turned off with a recovery code, as on the web. iOS takes only the app's code.
+- A wrong code or password is sent once. iOS refreshes and sends it again, which counts twice towards the lockout.
+- The setup key has a copy button, like the recovery codes, and the clipboard is told that both are secret.
+- The recovery codes go away with "I've saved them". On iOS they stay until the page closes.
+- A device shows as "Chrome on macOS", as on the web. iOS shows the raw user agent.
+- With no device marked as this one, none can be signed out: it might be this one.
+- The export goes where the person says. Nothing is kept on the phone besides that file.
+
+Analytics events not sent yet, because analytics is not built: `signup_completed`, `password_reset`, `email_change_requested`, `email_change_confirmed`, `discord_link_clicked`.
 
 ## Wave 2: Ask and find
 

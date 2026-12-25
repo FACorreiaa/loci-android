@@ -97,4 +97,87 @@
     <string name="currency_brl">Brazilian real (R$)</string>
     <string name="region_load_failed">Could not load your settings.</string>
     <string name="region_save_failed">Could not save.</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="done">Done</string>
+    <string name="copied">Copied</string>
+
+    <string name="change_password">Change password</string>
+    <string name="password_signs_out">Changing it signs out every device, including this one. You\'ll need to sign in again.</string>
+    <string name="password_current">Current password</string>
+    <string name="password_new">New password</string>
+    <string name="password_new_hint">At least 8 characters</string>
+    <string name="password_repeat">Repeat new password</string>
+    <string name="password_missing">Enter your current password.</string>
+    <string name="password_wrong">That isn\'t your current password.</string>
+    <string name="password_short">Use at least 8 characters.</string>
+    <string name="password_same">That\'s the password you already have.</string>
+    <string name="password_different">The new passwords don\'t match.</string>
+    <string name="password_failed">Could not change your password.</string>
+
+    <string name="change_email">Change email</string>
+    <string name="email_hint">We will send a confirmation link to the new address.</string>
+    <string name="email_new">New email address</string>
+    <string name="email_send">Send link</string>
+    <string name="email_invalid">Enter a valid email address.</string>
+    <string name="email_taken">Another account uses that address.</string>
+    <string name="email_failed">Could not start the email change.</string>
+    <string name="email_check_inbox">Check your inbox</string>
+    <string name="email_sent">We sent a link to %1$s. Your email changes when you open it; until then the old one keeps working.</string>
+
+    <string name="two_factor">Two-factor authentication</string>
+    <string name="two_factor_status">Status</string>
+    <string name="two_factor_on">On</string>
+    <string name="two_factor_off">Off</string>
+    <string name="two_factor_codes_left">Recovery codes left</string>
+    <string name="two_factor_turn_on">Turn on two-factor</string>
+    <string name="two_factor_turn_off">Turn off two-factor</string>
+    <string name="two_factor_setup">Add Lugarly to your authenticator app, then enter the code it shows. Scan the QR code if that app is on another phone.</string>
+    <string name="two_factor_open_app">Open in authenticator app</string>
+    <string name="two_factor_no_app">No authenticator app on this phone. Install one, or type the setup key into the one you use.</string>
+    <string name="two_factor_qr">QR code for your authenticator app</string>
+    <string name="two_factor_key">Setup key</string>
+    <string name="two_factor_key_copy">Copy key</string>
+    <string name="two_factor_code">6-digit code</string>
+    <string name="two_factor_code_hint">123456</string>
+    <string name="two_factor_current_code">Code from your authenticator</string>
+    <string name="two_factor_recovery_hint">A recovery code also turns it off.</string>
+    <string name="two_factor_confirm">Confirm</string>
+    <string name="two_factor_app_code_only">Enter the 6-digit code from your authenticator app.</string>
+    <string name="two_factor_bad_code">That code didn\'t work.</string>
+    <string name="two_factor_load_failed">Could not load two-factor status.</string>
+    <string name="two_factor_begin_failed">Could not start setup.</string>
+    <string name="recovery_codes_save">Save these recovery codes. Each works once, and they show only this time.</string>
+    <string name="recovery_codes_copy">Copy codes</string>
+    <string name="recovery_codes_saved">I\'ve saved them</string>
+    <string name="recovery_codes_new">New recovery codes</string>
+
+    <string name="devices">Signed-in devices</string>
+    <string name="device_unknown">Unknown device</string>
+    <string name="device_this">This device</string>
+    <string name="device_end_spoken">Sign out %1$s</string>
+    <string name="device_end_failed">Could not sign that device out.</string>
+    <string name="devices_end_others">Sign out everywhere else</string>
+    <string name="devices_end_failed">Could not sign the other devices out.</string>
+    <string name="devices_load_failed">Could not load your devices.</string>
+
+    <string name="export_title">Export</string>
+    <string name="export">Export my data</string>
+    <string name="export_hint">Everything your account holds, as one JSON file.</string>
+    <string name="export_failed">Could not export your data.</string>
+    <string name="export_saved">Saved.</string>
+    <string name="export_not_saved">Could not save the file there. Try another place.</string>
+    <string name="export_no_app">This phone has no app to save files with.</string>
+    <string name="delete_title">Delete account</string>
+    <string name="delete">Delete my account</string>
+    <string name="delete_hint">This permanently deletes your account, trips and saved places. It cannot be undone.</string>
+    <string name="delete_type">Type %1$s to confirm</string>
+    <string name="delete_failed">Could not delete your account.</string>
+
+    <string name="invite">Invite</string>
+    <string name="invite_title">Invite a friend</string>
+    <string name="invite_hint">Anyone who opens your link becomes your friend on Lugarly.</string>
+    <string name="invite_message">I\'m using Lugarly to plan places that fit. Join me:</string>
+    <string name="invite_qr">QR code for your invite link</string>
+    <string name="invite_load_failed">Could not load your invite.</string>
 </resources>

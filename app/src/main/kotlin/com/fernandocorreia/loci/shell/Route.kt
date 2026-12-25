@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.core.domain.link.SessionLink
+import com.fernandocorreia.loci.feature.settings.SecurityForm
 import com.fernandocorreia.loci.feature.settings.SettingsPage
 import com.fernandocorreia.loci.feature.settings.YouSection
 import kotlinx.serialization.Serializable
@@ -54,5 +55,12 @@ internal sealed interface Route : NavKey {
     data class Setting(val page: SettingsPage) : Route {
         override val contentKey: String
             get() = "settings-${page.name}"
+    }
+
+    /** A form of Settings › Security. */
+    @Serializable
+    data class Security(val form: SecurityForm) : Route {
+        override val contentKey: String
+            get() = "security-${form.name}"
     }
 }

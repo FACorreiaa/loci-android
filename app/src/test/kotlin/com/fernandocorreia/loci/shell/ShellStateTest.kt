@@ -6,6 +6,7 @@ import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.core.domain.link.OpenedLink
 import com.fernandocorreia.loci.core.domain.link.SearchDestination
 import com.fernandocorreia.loci.core.domain.link.SessionLink
+import com.fernandocorreia.loci.feature.settings.SecurityForm
 import com.fernandocorreia.loci.feature.settings.SettingsPage
 import com.fernandocorreia.loci.feature.settings.YouSection
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -85,7 +86,8 @@ class ShellStateTest {
 
     @Test
     fun everyPageOfTheHubSurvivesBeingSaved() {
-        val pages = YouSection.entries.map(Route::Section) + Route.Settings + SettingsPage.entries.map(Route::Setting)
+        val settings = SettingsPage.entries.map(Route::Setting) + SecurityForm.entries.map(Route::Security)
+        val pages = YouSection.entries.map(Route::Section) + Route.Settings + settings
         state.select(AppTab.Profile)
         for (page in pages) {
             state.push(state.stack(AppTab.Profile).last(), page)

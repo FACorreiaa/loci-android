@@ -146,15 +146,25 @@ class SettingsScreensTest {
         YouSection.entries.forEach { section ->
             compose.onNodeWithText(text(section.title)).performScrollTo().performClick()
         }
+        compose.onNodeWithText("Invite").performScrollTo().performClick()
         compose.onNodeWithText("Settings").performScrollTo().assertIsDisplayed().performClick()
-        assertEquals(YouSection.entries + "settings", opened)
+        assertEquals(YouSection.entries + "invite" + "settings", opened)
     }
 
     private fun text(id: Int) = ApplicationProvider.getApplicationContext<Application>().getString(id)
 
     @Composable
     private fun Hub() {
-        HubContent("ana", "0.1.0 (1)", free, guide, opened::add, { opened += "settings" }, onSignOut = {})
+        HubContent(
+            username = "ana",
+            version = "0.1.0 (1)",
+            plan = free,
+            rank = guide,
+            onOpen = opened::add,
+            onInvite = { opened += "invite" },
+            onOpenSettings = { opened += "settings" },
+            onSignOut = {},
+        )
     }
 
     @Composable

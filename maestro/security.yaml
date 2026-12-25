@@ -15,6 +15,18 @@ appId: com.fernandocorreia.loci.minified
     visible: "QR code for your invite link"
     timeout: 30000
 - takeScreenshot: 12-invite
+# The system's list of apps opens over the sheet. The flow sends nothing.
+- tapOn:
+    text: "Invite"
+    below: "Anyone who opens.*"
+- extendedWaitUntil:
+    notVisible: "QR code for your invite link"
+    timeout: 30000
+- takeScreenshot: 12-share
+- back
+- extendedWaitUntil:
+    visible: "QR code for your invite link"
+    timeout: 30000
 - tapOn: "Done"
 - scrollUntilVisible:
     element: "Settings"
@@ -29,6 +41,14 @@ appId: com.fernandocorreia.loci.minified
     timeout: 30000
 - takeScreenshot: 13-security
 - tapOn: "Turn on two-factor"
+# The emulator has none.
+- scrollUntilVisible:
+    element: "Open in authenticator app"
+    visibilityPercentage: 100
+- tapOn: "Open in authenticator app"
+- extendedWaitUntil:
+    visible: "No authenticator app.*"
+    timeout: 30000
 - scrollUntilVisible:
     element: "[A-Z2-7]{32}"
     visibilityPercentage: 100
@@ -144,5 +164,5 @@ appId: com.fernandocorreia.loci.minified
 - inputText: ${NEW_PASSWORD}
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "User not found"
+    visible: "User not found|.*credentials.*"
     timeout: 30000

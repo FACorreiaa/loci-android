@@ -116,6 +116,8 @@ Rows whose page is not built open "Coming in the next update.", as links already
 4. A server without two-factor: that group is not there and the rest of Security works.
 5. No authenticator app, no app to save or share with: a sentence, not a crash.
 
+Known and left: when another call finds its token refused in the moment between the password change and the sign-out, the session ends without the "Password changed" sentence.
+
 ## Tasks for 1C.2
 
 - [x] **Rules** (`:core:domain`, `account/`): `EmailChange.problem(password, email)`, `EmailChange.normalise`; `PasswordChange.problem`; `DeviceName.of(userAgent)`. Port `emailChangeRulesAndRequest`.

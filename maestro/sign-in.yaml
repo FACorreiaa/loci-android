@@ -22,14 +22,17 @@ appId: com.fernandocorreia.loci.minified
     visible: "Profile"
     timeout: 30000
 - tapOn: "Profile"
-- assertVisible: "Signed in as ${USERNAME}"
+- assertVisible: "${USERNAME}"
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible: "Profile"
     timeout: 30000
 - tapOn: "Profile"
-- assertVisible: "Signed in as ${USERNAME}"
+- assertVisible: "${USERNAME}"
+- scrollUntilVisible:
+    element: "Sign out"
+    visibilityPercentage: 100
 - tapOn: "Sign out"
 - extendedWaitUntil:
     visible: "you@example.com"
@@ -57,9 +60,12 @@ appId: com.fernandocorreia.loci.minified
     visible: "Profile"
     timeout: 30000
 - tapOn: "Profile"
-- assertVisible: "Signed in as ${USERNAME}"
+- assertVisible: "${USERNAME}"
 - takeScreenshot: 3-signed-in
 # With no relaunch in between: the form must have forgotten the account. The example address shows only when it is empty.
+- scrollUntilVisible:
+    element: "Sign out"
+    visibilityPercentage: 100
 - tapOn: "Sign out"
 - extendedWaitUntil:
     visible: "you@example.com"

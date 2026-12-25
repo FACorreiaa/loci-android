@@ -1,6 +1,9 @@
 package com.fernandocorreia.loci.feature.auth
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.fernandocorreia.loci.core.designsystem.R as DesignR
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.domain.ApiError.Kind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,7 +43,10 @@ class ForgotPasswordViewModelTest {
         viewModel.email.setTextAndPlaceCursorAtEnd("a@b.co")
         auth.onForgot = { refused(Kind.Offline) }
         viewModel.submit()
-        assertEquals(Message(UiText.Resource(R.string.error_offline), isError = true), viewModel.state.value.message)
+        assertEquals(
+            Message(UiText.Resource(DesignR.string.error_offline), isError = true),
+            viewModel.state.value.message,
+        )
         auth.onForgot = { awaitCancellation() }
         viewModel.submit()
         viewModel.submit()

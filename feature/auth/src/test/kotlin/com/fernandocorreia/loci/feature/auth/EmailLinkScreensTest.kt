@@ -5,6 +5,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.screenshot.ScreenshotHarness
 import org.junit.Rule
 import org.junit.Test

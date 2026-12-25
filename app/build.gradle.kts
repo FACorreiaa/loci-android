@@ -78,6 +78,7 @@ dependencies {
     implementation(project(":core:session"))
     implementation(project(":core:storage"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:settings"))
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.activity.compose)
     implementation(libs.kotlinx.serialization.json)

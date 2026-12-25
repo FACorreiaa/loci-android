@@ -11,6 +11,7 @@ flow() {
 
 flow sign-in
 flow tabs-and-links
+flow settings
 
 # Android hands us a lociai.fyi link only once the site names the app (slice 1G). Until then, hand it over.
 adb shell am start -W -n "$app/com.fernandocorreia.loci.MainActivity" \

@@ -22,7 +22,6 @@
     <string name="error_sign_up">Registration failed.</string>
     <string name="error_code">That code did not work.</string>
     <string name="error_reset">Password reset failed.</string>
-    <string name="error_offline">Lugarly can\'t be reached. Check your connection and try again.</string>
     <string name="account_created">Account created. Sign in to continue.</string>
 
     <string name="mfa_title">Two-Factor Authentication</string>

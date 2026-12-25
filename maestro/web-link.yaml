@@ -4,4 +4,6 @@ appId: com.fernandocorreia.loci.minified
 - extendedWaitUntil:
     visible: "Leaderboard"
     timeout: 30000
-- takeScreenshot: 8-web-link
+# The hub has a row of that name: this is only on the page itself.
+- assertVisible: "Coming in the next update."
+- takeScreenshot: 11-web-link

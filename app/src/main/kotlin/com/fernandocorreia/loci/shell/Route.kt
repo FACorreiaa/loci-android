@@ -4,6 +4,8 @@ import androidx.navigation3.runtime.NavKey
 import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.core.domain.link.SessionLink
+import com.fernandocorreia.loci.feature.settings.SettingsPage
+import com.fernandocorreia.loci.feature.settings.YouSection
 import kotlinx.serialization.Serializable
 
 /**
@@ -32,5 +34,25 @@ internal sealed interface Route : NavKey {
     data class Results(val link: SessionLink, val opening: Int) : Route {
         override val contentKey: String
             get() = "results-$opening"
+    }
+
+    /** A page of the "You" hub. */
+    @Serializable
+    data class Section(val section: YouSection) : Route {
+        override val contentKey: String
+            get() = "you-${section.name}"
+    }
+
+    /** The list of settings pages. */
+    @Serializable
+    data object Settings : Route {
+        override val contentKey: String
+            get() = "settings"
+    }
+
+    @Serializable
+    data class Setting(val page: SettingsPage) : Route {
+        override val contentKey: String
+            get() = "settings-${page.name}"
     }
 }

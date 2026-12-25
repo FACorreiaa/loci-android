@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -25,9 +26,14 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,12 +62,16 @@ internal fun Shell(state: ShellState, modifier: Modifier = Modifier, page: @Comp
         // Turning a phone changes this, so both layouts call Pages from one place: from two, every page would lose its
         // state each time.
         val isWide = maxWidth >= WIDE
-        val used = if (isWide) WindowInsets.safeDrawing.only(WindowInsetsSides.Start) else WindowInsets.navigationBars
+        // The keyboard covers the tabs too, so a page moves up only by what is left of it.
+        var barHeight by remember { mutableIntStateOf(0) }
+        val used =
+            if (isWide) WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
+            else WindowInsets.navigationBars.union(WindowInsets(bottom = barHeight))
         Row {
             if (isWide) TabRail(state.selected, state::select)
             Column(Modifier.weight(1f)) {
                 Pages(state, Modifier.weight(1f).consumeWindowInsets(used), page)
-                if (!isWide) TabBar(state.selected, state::select)
+                if (!isWide) TabBar(state.selected, state::select, Modifier.onSizeChanged { barHeight = it.height })
             }
         }
     }
@@ -92,8 +102,8 @@ private fun Pages(state: ShellState, modifier: Modifier = Modifier, page: @Compo
 }
 
 @Composable
-private fun TabBar(selected: AppTab, onSelect: (AppTab) -> Unit) {
-    NavigationBar(containerColor = LociTheme.colors.card) {
+private fun TabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
+    NavigationBar(modifier, containerColor = LociTheme.colors.card) {
         AppTab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,

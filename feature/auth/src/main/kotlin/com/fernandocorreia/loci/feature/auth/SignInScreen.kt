@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.verticalScroll
@@ -23,7 +21,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,12 +42,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandocorreia.loci.core.designsystem.R as DesignR
+import com.fernandocorreia.loci.core.designsystem.component.FormMessage
 import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.LociPasswordField
 import com.fernandocorreia.loci.core.designsystem.component.LociTextField
 import com.fernandocorreia.loci.core.designsystem.component.Lockup
 import com.fernandocorreia.loci.core.designsystem.component.Mascot
-import com.fernandocorreia.loci.core.designsystem.component.MessageBanner
 import com.fernandocorreia.loci.core.designsystem.component.SegmentedTabs
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 
@@ -129,19 +124,6 @@ private fun Header() {
             textAlign = TextAlign.Center,
         )
     }
-}
-
-/** A failed sign-in is felt and spoken, not only shown, and the form scrolls to it: the keyboard may be in the way. */
-@Composable
-internal fun FormMessage(message: Message?) {
-    if (message == null) return
-    val haptics = LocalHapticFeedback.current
-    val place = remember { BringIntoViewRequester() }
-    LaunchedEffect(message) {
-        if (message.isError) haptics.performHapticFeedback(HapticFeedbackType.Reject)
-        place.bringIntoView()
-    }
-    MessageBanner(message.text.asString(), message.isError, Modifier.bringIntoViewRequester(place))
 }
 
 @Composable

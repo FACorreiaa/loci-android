@@ -11,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fernandocorreia.loci.core.designsystem.R as DesignR
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.screenshot.ScreenshotHarness
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,7 +60,11 @@ class SignInScreenTest {
 
     @Test
     fun createAccountWithAnError() {
-        state = SignInState(isSignUp = true, message = Message(UiText.Resource(R.string.error_offline), isError = true))
+        state =
+            SignInState(
+                isSignUp = true,
+                message = Message(UiText.Resource(DesignR.string.error_offline), isError = true),
+            )
         show().captureBoth("create_account_error")
     }
 

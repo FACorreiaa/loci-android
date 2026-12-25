@@ -42,7 +42,7 @@ iOS features are tangled: Trips, Search, LiveDay and Walk form a cycle, and 22 a
 - **`:core:placeui`:** screens and views used by several features (place sheet, stop cards, map pieces).
 - **Other core:** `network`, `session`, `storage`, `designsystem`, `map`, `location`, `notifications`, `analytics`, `testing`, `screenshot`.
 - **Features:** `trip` (trips, live day, walk, stays, flights, journal, calendar), `search` (search, chat, assistant, saved, lists, recents), `discover` (discover, gastronomy, compare), `nearby`, `auth` (with first run), `settings`, `places` (reviews, contribute), `progress`, `social`, `boards`, `recap`, `globe`, `packs`.
-- Features depend on core only and meet through routes in `:app`. Khepri's `ModuleGraphPlugin` enforces this, but its rules are hard-wired to three modules per feature, so rewrite them.
+- Features depend on core only and meet through routes in `:app`. `:core:designsystem` may use `:core:domain`, so that every feature words a failed call the same way. Khepri's `ModuleGraphPlugin` enforces this, but its rules are hard-wired to three modules per feature, so rewrite them.
 
 ### Generated types
 

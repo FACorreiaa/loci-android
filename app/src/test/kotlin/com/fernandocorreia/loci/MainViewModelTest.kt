@@ -93,6 +93,8 @@ class MainViewModelTest {
 
         override suspend fun signedIn(session: StoredSession, isNewUser: Boolean): Boolean = true
 
+        override suspend fun renamed(username: String) = Unit
+
         override suspend fun signOut() = Unit
     }
 

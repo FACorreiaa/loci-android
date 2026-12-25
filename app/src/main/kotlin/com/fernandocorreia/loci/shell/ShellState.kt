@@ -52,6 +52,16 @@ internal class ShellState private constructor(saved: Snapshot) {
             }
     }
 
+    /** Opens [to] over [from]. A second tap, while [from] is already leaving, does nothing. */
+    fun push(from: Route, to: Route) {
+        if (stack(selected).last() == from) current = current.with(selected, current.pages[selected].orEmpty() + to)
+    }
+
+    /** Back, from a button or an answer of [route]. Nothing happens once the person has left it. */
+    fun close(route: Route) {
+        if (stack(selected).last() == route) back()
+    }
+
     /** One page back, then to Discover. From there the system leaves the app. */
     fun back() {
         val pages = current.pages[selected].orEmpty()

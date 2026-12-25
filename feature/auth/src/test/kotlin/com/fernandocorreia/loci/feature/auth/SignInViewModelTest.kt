@@ -4,6 +4,9 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.fernandocorreia.loci.core.data.auth.MfaAnswer
 import com.fernandocorreia.loci.core.data.auth.SignInStep
 import com.fernandocorreia.loci.core.data.auth.SignUpResult
+import com.fernandocorreia.loci.core.designsystem.R as DesignR
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.domain.ApiError.Kind
 import com.fernandocorreia.loci.core.domain.ApiResult
 import kotlinx.coroutines.CompletableDeferred
@@ -74,7 +77,7 @@ class SignInViewModelTest {
         fill()
         auth.onSignIn = { refused(Kind.Offline) }
         viewModel.submit()
-        assertEquals(error(R.string.error_offline), state.message)
+        assertEquals(error(DesignR.string.error_offline), state.message)
         auth.onSignIn = { refused(Kind.Other) }
         viewModel.submit()
         assertEquals(error(R.string.error_sign_in), state.message)

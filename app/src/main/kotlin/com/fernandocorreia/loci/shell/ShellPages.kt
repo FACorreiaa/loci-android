@@ -1,48 +1,38 @@
 package com.fernandocorreia.loci.shell
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import com.fernandocorreia.loci.BuildConfig
 import com.fernandocorreia.loci.R
 import com.fernandocorreia.loci.core.designsystem.component.EmptyState
-import com.fernandocorreia.loci.core.designsystem.component.LociButton
-import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
-import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
+import com.fernandocorreia.loci.core.designsystem.component.LociPage
+import com.fernandocorreia.loci.core.designsystem.component.PageCenter
 import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.feature.auth.ConfirmEmailScreen
 import com.fernandocorreia.loci.feature.auth.ResetPasswordScreen
+import com.fernandocorreia.loci.feature.settings.AccountProfileScreen
+import com.fernandocorreia.loci.feature.settings.HubScreen
+import com.fernandocorreia.loci.feature.settings.RegionScreen
+import com.fernandocorreia.loci.feature.settings.SettingsPage
+import com.fernandocorreia.loci.feature.settings.SettingsScreen
 
-/** The page of a [Route]. What a later slice builds says so until then, as iOS did. */
+/** The page of a [Route], and [hub] on Profile. What a later slice builds says so until then, as iOS did. */
 @Composable
-internal fun ShellPage(route: Route, username: String, onBack: () -> Unit, onSignOut: () -> Unit) {
+internal fun ShellPage(route: Route, state: ShellState, hub: @Composable () -> Unit) {
+    val onBack = { state.close(route) }
     when (route) {
-        is Route.Root ->
-            if (route.tab == AppTab.Profile) ProfilePage(username, onSignOut) else ComingSoon(route.tab.title)
+        is Route.Root -> if (route.tab == AppTab.Profile) hub() else ComingSoon(route.tab.title)
         is Route.Results -> ComingSoon(R.string.page_results, onBack)
+        is Route.Section -> ComingSoon(route.section.title, onBack)
+        Route.Settings -> SettingsScreen(onOpen = { state.push(route, Route.Setting(it)) }, onBack = onBack)
+        is Route.Setting ->
+            when (route.page) {
+                SettingsPage.Profile -> AccountProfileScreen(onBack)
+                SettingsPage.Region -> RegionScreen(onBack)
+                else -> ComingSoon(route.page.title, onBack)
+            }
         is Route.Page ->
             when (val link = route.link) {
                 is AppLink.ResetPassword -> ResetPasswordScreen(link.token, isSignedIn = true, onDone = onBack)
@@ -52,60 +42,23 @@ internal fun ShellPage(route: Route, username: String, onBack: () -> Unit, onSig
     }
 }
 
+/** Profile's first page. */
+@Composable
+internal fun Hub(username: String, state: ShellState, onSignOut: () -> Unit) {
+    val here = Route.Root(AppTab.Profile)
+    HubScreen(
+        username = username,
+        version = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        onOpen = { state.push(here, Route.Section(it)) },
+        onOpenSettings = { state.push(here, Route.Settings) },
+        onSignOut = onSignOut,
+    )
+}
+
 @Composable
 internal fun ComingSoon(@StringRes title: Int, onBack: (() -> Unit)? = null) {
-    Page(stringResource(title), onBack) {
-        EmptyState(stringResource(title), message = stringResource(R.string.coming_soon))
-    }
-}
-
-/** Holds Sign out until the You hub (1C). */
-@Composable
-internal fun ProfilePage(username: String, onSignOut: () -> Unit) {
-    // Telling the server can take a few seconds, and then this page goes away.
-    var isSigningOut by remember { mutableStateOf(false) }
-    Page(stringResource(R.string.tab_profile), onBack = null) {
-        EmptyState(stringResource(R.string.signed_in_as, username), message = stringResource(R.string.coming_soon)) {
-            LociButton(
-                stringResource(R.string.sign_out),
-                onClick = {
-                    isSigningOut = true
-                    onSignOut()
-                },
-                modifier = Modifier.widthIn(max = 240.dp),
-                style = LociButtonStyle.Secondary,
-                isLoading = isSigningOut,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Page(title: String, onBack: (() -> Unit)?, content: @Composable () -> Unit) {
-    Scaffold(
-        containerColor = LociTheme.colors.background,
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(title, style = MaterialTheme.typography.titleMedium) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onBack) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = LociTheme.colors.background),
-            )
-        },
-    ) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            content()
-        }
+    LociPage(stringResource(title), onBack = onBack) { padding ->
+        PageCenter(padding) { EmptyState(stringResource(title), message = stringResource(R.string.coming_soon)) }
     }
 }
 

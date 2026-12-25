@@ -1,6 +1,7 @@
 package com.fernandocorreia.loci
 
 import android.app.Application
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,7 +29,11 @@ class RootScreenTest {
     private var link by mutableStateOf(OpenedLink.parse("loci://trips/t1"))
 
     private fun show() {
-        restoration.setContent { LociTheme(false) { RootScreen(phase, link, { link = null }, onSignOut = {}) } }
+        restoration.setContent {
+            LociTheme(false) {
+                RootScreen(phase, link, { link = null }, onSignOut = {}) { username, _ -> Text("hub of $username") }
+            }
+        }
     }
 
     @Test
@@ -52,7 +57,7 @@ class RootScreenTest {
         signIn("u2", "ben")
         compose.onNodeWithText("Trip").assertDoesNotExist()
         compose.onNodeWithText("Profile").performClick()
-        compose.onNodeWithText("Signed in as ben").assertExists()
+        compose.onNodeWithText("hub of ben").assertExists()
     }
 
     private fun signIn(id: String, name: String) {

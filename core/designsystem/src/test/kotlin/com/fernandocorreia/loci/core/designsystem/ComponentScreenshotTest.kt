@@ -20,6 +20,7 @@ import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
 import com.fernandocorreia.loci.core.designsystem.component.LociCard
 import com.fernandocorreia.loci.core.designsystem.component.LociGroup
 import com.fernandocorreia.loci.core.designsystem.component.LociPasswordField
+import com.fernandocorreia.loci.core.designsystem.component.LociQrCode
 import com.fernandocorreia.loci.core.designsystem.component.LociRadioRow
 import com.fernandocorreia.loci.core.designsystem.component.LociRow
 import com.fernandocorreia.loci.core.designsystem.component.LociTextArea
@@ -103,6 +104,14 @@ class ComponentScreenshotTest {
             }
             LociTextField(TextFieldState("Porto"), "City", icon = null)
             LociTextArea(TextFieldState(), "About you", placeholder = "A line or two")
+        }
+
+    @Test
+    fun codeAndDanger() =
+        captureAll("code_and_danger") {
+            LociQrCode("https://lociai.fyi/invite/AB12CD", "QR code", Modifier.width(200.dp))
+            LociButton("Delete my account", onClick = {}, style = LociButtonStyle.Danger)
+            LociButton("Delete my account", onClick = {}, style = LociButtonStyle.Danger, enabled = false)
         }
 
     @Test fun lockup() = captureAll("lockup") { Lockup() }

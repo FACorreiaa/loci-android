@@ -21,8 +21,19 @@ git -C ../loci-ios log --oneline 8584b9a8..origin/main -- loci/loci/Features
 | Onboarding | First-run setup, offered once to new accounts | `auth` | todo |
 | Main: `MainTabView`, `AppLinkDestination` | Five tabs: Discover, Calendar, Assistant, Saved, Profile; every link opens its tab. Pages of later waves say "Coming in the next update." | `app` | done |
 | Main: toasts | Undo and points toasts; rate prompt | `app` | todo |
-| Settings | Account profile; units and locale; security, MFA, devices; data export and delete; travel profiles; interests; tags; taste; memory; MCP keys; model key; Telegram; outbound servers; notification settings | `settings` | todo |
-| Profile | You hub, plan chip, links to every section | `settings` | todo |
+| Profile: `ProfileView`, `YouSection` | You hub: rank and streak, plan, a row for every section, Settings, about, GeoNames credit, sign out | `settings` | done |
+| Profile: invite sheet | Invite friends, with a QR code | `settings` | todo (1C.2) |
+| Settings: `SettingsView` | The list of settings pages. Those not built say "Coming in the next update." | `settings` | done |
+| Settings: `AccountProfileView` | Name, contact, home, about you | `settings` | done |
+| Settings: `LocaleSettingsView` | Time zone, units, currency | `settings` | done |
+| Settings: `SecuritySettingsView`, `ChangeEmailView` | Password, email, two-factor codes, devices | `settings` | todo (1C.2) |
+| Settings: `AccountDataView` | Export; delete the account | `settings` | todo (1C.2) |
+| Settings: `TravelProfilesView`, `TagsSettingsView` | Travel profiles; interests; tags | `settings` | todo (1C.3) |
+| Settings: `PersonalizationSettingsView`, `MemoryView`, `StandingTasksView` | Taste and privacy; what Lugarly remembers; standing tasks | `settings` | todo (1C.3) |
+| Settings: `ConnectionsView` | Assistant keys; model key; Telegram; outbound servers | `settings` | todo (1C.4) |
+| Settings: `ServerNotificationSettingsSection`, `NewsTickerToggle` | The account's switches; private account; news strip | `settings` | todo (1C.4) |
+| Settings: `TripCalendarFeedSection`, with `CalendarConnectionsView` | Google and Calendly; the trips feed | `settings` | todo (Wave 3) |
+| Settings: `VisitLoggingToggle`, `ReviewPromptToggle`, `NotificationSettingsView` | Log visits; Rate Lugarly; is push on | `settings` | todo (Wave 4, Play listing, 1E) |
 
 Where sign-in differs from iOS on purpose:
 
@@ -39,7 +50,16 @@ Where the tabs differ from iOS on purpose:
 - Tabs and pages come back after the system closed the app. Only the page of an email link does not, because the link holds a secret.
 - A link that waits for a sign-in also survives that.
 
-Analytics events not sent yet, because analytics is not built: `signup_completed`, `password_reset`, `email_change_confirmed`.
+Where the hub and Settings differ from iOS on purpose:
+
+- A changed username shows at once. iOS shows the old one until the next sign-in.
+- The plan and the rank show once they are known. iOS shows "Free · 0/5 lists" first.
+- Saving does not load the page again. iOS does, and shows an error over a save that worked when that second call fails.
+- Saving sends what the person sees: a field that was emptied goes back to what is stored, because the server cannot clear it.
+- A phone number may be typed with spaces, dots, dashes and brackets. A wrong number or username is explained before it is sent.
+- A currency or time zone set elsewhere that the lists do not have still shows, and saving something else keeps it.
+
+Analytics events not sent yet, because analytics is not built: `signup_completed`, `password_reset`, `email_change_confirmed`, `discord_link_clicked`.
 
 ## Wave 2: Ask and find
 

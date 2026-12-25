@@ -65,32 +65,32 @@ Rows whose page is not built open "Coming in the next update.", as links already
 
 ### 1. Rules (`:core:domain`, `account/`)
 
-- [ ] `Entitlements(plan, listsUsed, listsLimit, placesSaved, placesLimit)` with `isPro`, `listsRemaining`, `placesRemaining`. Port the pure cases of `EntitlementsTests`.
-- [ ] `ProfileField` and `ProfileEdits.changes(stored, typed)`, `ProfileEdits.problem(field, value)`. Port `profileUpdateOmitsUnchangedAndEmptyFields`; add phone numbers with separators and names with spaces.
-- [ ] `Region(timeZone, units, currency)` with `Region.of(…, phoneZone)`, and `TimeZones.matching(query)`.
+- [x] `Entitlements(plan, listsUsed, listsLimit, placesSaved, placesLimit)` with `isPro`, `listsRemaining`, `placesRemaining`. Port the pure cases of `EntitlementsTests`.
+- [x] `ProfileField` and `ProfileEdits.changes(stored, typed)`, `ProfileEdits.problem(field, value)`. Port `profileUpdateOmitsUnchangedAndEmptyFields`; add phone numbers with separators and names with spaces.
+- [x] `Region(timeZone, units, currency)` with `Region.of(…, phoneZone)`, and `TimeZones.matching(query)`.
 
 ### 2. Shared pieces
 
-- [ ] Move `UiText`, `Message` and `FormMessage` to `:core:designsystem`; allow the module edge in `ModuleGraphPlugin` and `docs/PLAN.md`.
-- [ ] `LociPage` (title, Back, actions), `LociGroup` (title, rows, footer), `LociRow`, `LociRadioRow`, with screenshots. `:app` uses `LociPage`.
-- [ ] `DeviceClock` in `:app`.
+- [x] Move `UiText`, `Message` and `FormMessage` to `:core:designsystem`; allow the module edge in `ModuleGraphPlugin` and `docs/PLAN.md`.
+- [x] `LociPage` (title, Back, actions), `LociGroup` (title, rows, footer), `LociRow`, `LociRadioRow`, with screenshots. `:app` uses `LociPage`.
+- [x] `DeviceClock` in `:app`.
 
 ### 3. Account data (`:core:data`, `:core:session`)
 
-- [ ] `Sessions.renamed(username)`: stores it and changes the phase, only while signed in.
-- [ ] `AccountRepository.profile()`, `update(changes)`, `updateRegion(region)`.
-- [ ] `PlanRepository`: one request in five minutes, a failed one may be repeated at once, a late reply after a session end is dropped.
-- [ ] `ProgressRepository.fieldProfile()`.
+- [x] `Sessions.renamed(username)`: stores it and changes the phase, only while signed in.
+- [x] `AccountRepository.profile()`, `update(changes)`, `updateRegion(region)`.
+- [x] `PlanRepository`: one request in five minutes, a failed one may be repeated at once, a late reply after a session end is dropped.
+- [x] `ProgressRepository.fieldProfile()`.
 
 ### 4. Screens (`:feature:settings`)
 
-- [ ] `HubScreen`, `SettingsScreen`, `AccountProfileScreen`, `RegionScreen`, each with a view model where it loads something, view model tests, and screenshots light, dark, at font scale 2 and on a tablet.
+- [x] `HubScreen`, `SettingsScreen`, `AccountProfileScreen`, `RegionScreen`, each with a view model where it loads something, view model tests, and screenshots light, dark, at font scale 2 and on a tablet.
 
 ### 5. Routes (`:app`)
 
-- [ ] `Route.Section`, `Route.Settings`, `ShellState.push`: not the page already on top. Saved and restored like the rest.
-- [ ] The end-to-end flows sign out from the hub, and change the display name and the units.
+- [x] `Route.Section`, `Route.Settings`, `ShellState.push`: not the page already on top. Saved and restored like the rest.
+- [x] The end-to-end flows sign out from the hub, and change the display name and the units.
 
 ### 6. Ledger
 
-- [ ] `docs/PARITY.md`: one row per page, the differences above, and the events not sent yet.
+- [x] `docs/PARITY.md`: one row per page, the differences above, and the events not sent yet.

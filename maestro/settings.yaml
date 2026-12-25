@@ -1,0 +1,58 @@
+# After tabs-and-links.yaml, signed in: what is changed in Settings is on the server, so it is there after a relaunch.
+appId: com.fernandocorreia.loci.minified
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+# This server sets no limits, so the plan shows no counters.
+- extendedWaitUntil:
+    visible: "Free"
+    timeout: 30000
+- takeScreenshot: 8-hub
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+- tapOn: "Region and units"
+- extendedWaitUntil:
+    visible: "Imperial.*"
+    timeout: 30000
+- tapOn: "Imperial.*"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved."
+    timeout: 30000
+- takeScreenshot: 9-region-saved
+- tapOn: "Back"
+- tapOn:
+    text: "Profile"
+    index: 0
+- extendedWaitUntil:
+    visible: "Display name"
+    timeout: 30000
+- tapOn: "Display name"
+- inputText: "Ana Martins"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved."
+    timeout: 30000
+- takeScreenshot: 10-profile-saved
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+- tapOn:
+    text: "Profile"
+    index: 0
+- extendedWaitUntil:
+    visible: ".*Ana Martins.*"
+    timeout: 30000

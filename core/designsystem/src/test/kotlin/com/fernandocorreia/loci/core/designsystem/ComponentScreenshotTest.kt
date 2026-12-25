@@ -18,7 +18,11 @@ import com.fernandocorreia.loci.core.designsystem.component.EmptyState
 import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
 import com.fernandocorreia.loci.core.designsystem.component.LociCard
+import com.fernandocorreia.loci.core.designsystem.component.LociGroup
 import com.fernandocorreia.loci.core.designsystem.component.LociPasswordField
+import com.fernandocorreia.loci.core.designsystem.component.LociRadioRow
+import com.fernandocorreia.loci.core.designsystem.component.LociRow
+import com.fernandocorreia.loci.core.designsystem.component.LociTextArea
 import com.fernandocorreia.loci.core.designsystem.component.LociTextField
 import com.fernandocorreia.loci.core.designsystem.component.Lockup
 import com.fernandocorreia.loci.core.designsystem.component.Logo
@@ -86,6 +90,19 @@ class ComponentScreenshotTest {
             LociButton("Sign in", onClick = {}, isLoading = true)
             LociButton("Verify", onClick = {}, enabled = false)
             LociButton("Sign out", onClick = {}, style = LociButtonStyle.Secondary)
+        }
+
+    @Test
+    fun rows() =
+        captureAll("rows") {
+            LociGroup(title = "Account", footer = "Used for trip days.") {
+                LociRow("Profile", icon = R.drawable.ic_person, onClick = {})
+                LociRow("Plan", subtitle = "Free · 3/5 lists") { Text("Trailing") }
+                LociRadioRow("Metric", isSelected = true, onSelect = {})
+                LociRadioRow("Imperial", isSelected = false, onSelect = {})
+            }
+            LociTextField(TextFieldState("Porto"), "City", icon = null)
+            LociTextArea(TextFieldState(), "About you", placeholder = "A line or two")
         }
 
     @Test fun lockup() = captureAll("lockup") { Lockup() }

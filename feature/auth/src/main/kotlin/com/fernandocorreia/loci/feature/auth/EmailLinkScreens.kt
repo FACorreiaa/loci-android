@@ -33,8 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandocorreia.loci.core.designsystem.component.EmptyState
+import com.fernandocorreia.loci.core.designsystem.component.FormMessage
 import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.LociPasswordField
+import com.fernandocorreia.loci.core.designsystem.text.asString
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 
 /**

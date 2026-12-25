@@ -68,7 +68,7 @@ abstract class AssertModuleGraphTask : DefaultTask() {
                     ":core:domain -> :core:proto",
                     ":core:session -> :core:(domain|proto|network|storage)",
                     ":core:network -> :core:(domain|proto)",
-                    ":core:(storage|location|notifications|analytics) -> :core:domain",
+                    ":core:(designsystem|storage|location|notifications|analytics) -> :core:domain",
                     ":core:map -> :core:(domain|designsystem)",
                     ":core:testing -> :core:domain",
                     ":core:screenshot -> :core:designsystem",

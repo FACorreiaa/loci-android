@@ -8,6 +8,9 @@ import com.fernandocorreia.loci.core.data.auth.AuthRepository
 import com.fernandocorreia.loci.core.data.auth.MfaAnswer
 import com.fernandocorreia.loci.core.data.auth.SignInStep
 import com.fernandocorreia.loci.core.data.auth.SignUpResult
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
+import com.fernandocorreia.loci.core.designsystem.text.toUiText
 import com.fernandocorreia.loci.core.domain.ApiResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -17,8 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-internal data class Message(val text: UiText, val isError: Boolean)
 
 internal data class SignInState(
     val isSignUp: Boolean = false,

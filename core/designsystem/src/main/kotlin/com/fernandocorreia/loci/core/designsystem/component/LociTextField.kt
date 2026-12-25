@@ -16,11 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,16 +50,18 @@ import com.fernandocorreia.loci.core.designsystem.R
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 
 /**
- * One line of text in a form, with its label above it. It never corrects or capitalises: these are names, addresses and
- * codes. [contentType] lets a password manager fill it in.
+ * One line of text in a form, with its label above it. It never corrects: these are names, addresses and codes.
+ * [contentType] lets a password manager fill it in. The field takes no more than [maxLength] letters.
  */
 @Composable
 public fun LociTextField(
     state: TextFieldState,
     label: String,
-    @DrawableRes icon: Int,
+    @DrawableRes icon: Int?,
     modifier: Modifier = Modifier,
     placeholder: String = "",
+    maxLength: Int = Int.MAX_VALUE,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     contentType: ContentType? = null,
@@ -68,13 +72,38 @@ public fun LociTextField(
     BasicTextField(
         state = state,
         modifier = modifier.fillMaxWidth().filledBy(contentType),
+        inputTransformation = InputTransformation.maxLengthTrim(maxLength),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = LociTheme.colors.foreground),
-        keyboardOptions = plainKeyboard(keyboardType, imeAction),
+        keyboardOptions = plainKeyboard(keyboardType, imeAction).copy(capitalization = capitalization),
         onKeyboardAction = onImeAction,
         lineLimits = TextFieldLineLimits.SingleLine,
         interactionSource = interactions,
         cursorBrush = SolidColor(LociTheme.colors.primary),
         decorator = { field -> FieldFrame(label, icon, placeholder, state.text.isEmpty(), focused, field) },
+    )
+}
+
+/** A few lines in the person's own words, so the keyboard corrects them as usual. */
+@Composable
+public fun LociTextArea(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    maxLength: Int = Int.MAX_VALUE,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    BasicTextField(
+        state = state,
+        modifier = modifier.fillMaxWidth(),
+        inputTransformation = InputTransformation.maxLengthTrim(maxLength),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = LociTheme.colors.foreground),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
+        interactionSource = interactions,
+        cursorBrush = SolidColor(LociTheme.colors.primary),
+        decorator = { field -> FieldFrame(label, null, placeholder, state.text.isEmpty(), focused, field) },
     )
 }
 
@@ -121,7 +150,7 @@ public fun LociPasswordField(
 @Composable
 private fun FieldFrame(
     label: String,
-    @DrawableRes icon: Int,
+    @DrawableRes icon: Int?,
     placeholder: String,
     isEmpty: Boolean,
     isFocused: Boolean,
@@ -138,10 +167,10 @@ private fun FieldFrame(
                 .clip(shape)
                 .background(colors.card)
                 .border(1.dp, if (isFocused) colors.primary else colors.mutedForeground, shape)
-                .padding(start = 14.dp),
+                .padding(start = if (icon == null) 2.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(icon), null, Modifier.size(20.dp), tint = colors.mutedForeground)
+            if (icon != null) Icon(painterResource(icon), null, Modifier.size(20.dp), tint = colors.mutedForeground)
             Box(Modifier.weight(1f).padding(horizontal = LociTheme.spacing.md, vertical = 10.dp)) {
                 if (isEmpty) {
                     Text(

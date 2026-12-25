@@ -1,6 +1,8 @@
 package com.fernandocorreia.loci.feature.auth
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.domain.ApiError.Kind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

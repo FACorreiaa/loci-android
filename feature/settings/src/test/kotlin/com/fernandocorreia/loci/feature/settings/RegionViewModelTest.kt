@@ -1,9 +1,11 @@
 package com.fernandocorreia.loci.feature.settings
 
+import com.fernandocorreia.loci.core.data.account.AccountProfile
 import com.fernandocorreia.loci.core.designsystem.text.Message
 import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.domain.ApiError
 import com.fernandocorreia.loci.core.domain.ApiResult
+import com.fernandocorreia.loci.core.domain.account.Region
 import com.fernandocorreia.loci.core.domain.account.Units
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +61,15 @@ class RegionViewModelTest {
         assertEquals(imperial to dollars, state.stored to state.chosen)
         assertTrue(state.hasChanges)
         assertNull(state.message)
+    }
+
+    @Test
+    fun aCurrencySetElsewhereCanBeChosenAgain() {
+        val swedish = LISBON.copy(currency = "SEK")
+        account.onProfile = { ApiResult.Ok(AccountProfile("ana@example.com", ANA, swedish)) }
+        assertEquals(Region.CURRENCIES + "SEK", state.currencies)
+        viewModel.choose(LISBON)
+        assertEquals(Region.CURRENCIES + "SEK", state.currencies)
     }
 
     @Test

@@ -98,8 +98,7 @@ internal fun RegionContent(
                     }
                 }
                 LociGroup(title = stringResource(R.string.currency)) {
-                    // One set elsewhere stays in the list, or saving the units would seem to change it.
-                    (Region.CURRENCIES + region.currency).distinct().forEach { code ->
+                    state.currencies.forEach { code ->
                         LociRadioRow(
                             currencyName(code)?.let { stringResource(it) } ?: code,
                             isSelected = code == region.currency,

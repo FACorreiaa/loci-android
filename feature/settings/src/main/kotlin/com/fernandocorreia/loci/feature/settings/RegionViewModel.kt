@@ -27,6 +27,10 @@ internal data class RegionState(
 ) {
     val hasChanges: Boolean
         get() = chosen != stored
+
+    /** One set elsewhere stays in the list, and can be chosen again after another. */
+    val currencies: List<String>
+        get() = (Region.CURRENCIES + listOfNotNull(stored?.currency)).distinct()
 }
 
 @HiltViewModel

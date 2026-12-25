@@ -6,6 +6,7 @@ import com.fernandocorreia.loci.core.domain.account.ProfileField
 import com.fernandocorreia.loci.core.domain.account.Region
 import com.fernandocorreia.loci.core.domain.map
 import com.fernandocorreia.loci.core.network.toResult
+import com.fernandocorreia.loci.core.session.SessionPhase
 import com.fernandocorreia.loci.core.session.Sessions
 import com.fernandocorreia.proto.loci.user.UpdateProfileParams
 import com.fernandocorreia.proto.loci.user.UpdateProfileParamsKt
@@ -43,10 +44,10 @@ constructor(client: ProtocolClientInterface, private val sessions: Sessions, pri
     /** Goes on when the person leaves the page: the server may have taken the name already. */
     override suspend fun update(changes: Map<ProfileField, String>): ApiResult<Unit> =
         withContext(NonCancellable) {
-            val account = sessions.phase.value
+            val account = signedInId()
             val result = send(updateProfileParams { changes.forEach { (field, value) -> set(field, value) } })
             val username = changes[ProfileField.Username]
-            val isSameAccount = sessions.phase.value == account
+            val isSameAccount = signedInId() == account
             if (result is ApiResult.Ok && username != null && isSameAccount) sessions.renamed(username)
             result
         }
@@ -59,6 +60,8 @@ constructor(client: ProtocolClientInterface, private val sessions: Sessions, pri
                 currency = region.currency
             }
         )
+
+    private fun signedInId(): String? = (sessions.phase.value as? SessionPhase.SignedIn)?.userId
 
     private suspend fun send(changed: UpdateProfileParams): ApiResult<Unit> =
         users.updateUserProfile(updateUserProfileRequest { params = changed }).toResult().map {}

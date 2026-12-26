@@ -28,8 +28,9 @@ git -C ../loci-ios log --oneline 8584b9a8..origin/main -- loci/loci/Features
 | Settings: `LocaleSettingsView` | Time zone, units, currency | `settings` | done |
 | Settings: `SecuritySettingsView`, `ChangeEmailView` | Password, email, two-factor codes, devices | `settings` | done |
 | Settings: `AccountDataView` | Export; delete the account | `settings` | done |
-| Settings: `TravelProfilesView`, `TagsSettingsView` | Travel profiles; interests; tags | `settings` | todo (1C.3) |
-| Settings: `PersonalizationSettingsView`, `MemoryView`, `StandingTasksView` | Taste and privacy; what Lugarly remembers; standing tasks | `settings` | todo (1C.3) |
+| Settings: `TravelProfilesView`, `TravelProfileEditor`, `AccessibilityNeedsSection` | Travel profiles, with six parts and access needs behind consent | `settings`, `core:domain` | done |
+| Settings: `TagsSettingsView` | Interests; tags | `settings` | done |
+| Settings: `PersonalizationSettingsView`, `MemoryView`, `StandingTasksView` | Taste and privacy; what Lugarly remembers; standing tasks | `settings` | todo (1C.3b) |
 | Settings: `ConnectionsView` | Assistant keys; model key; Telegram; outbound servers | `settings` | todo (1C.4) |
 | Settings: `ServerNotificationSettingsSection`, `NewsTickerToggle` | The account's switches; private account; news strip | `settings` | todo (1C.4) |
 | Settings: `TripCalendarFeedSection`, with `CalendarConnectionsView` | Google and Calendly; the trips feed | `settings` | todo (Wave 3) |
@@ -69,6 +70,20 @@ Where Security, Your data and the invite sheet differ from iOS on purpose:
 - A device shows as "Chrome on macOS", as on the web. iOS shows the raw user agent.
 - With no device marked as this one, none can be signed out: it might be this one.
 - The export goes where the person says. Nothing is kept on the phone besides that file.
+
+Where travel profiles, interests and tags differ from iOS on purpose:
+
+- The default profile cannot be switched off, only replaced: without one every search fails. iOS lets it happen.
+- A stored profile becomes the default with a call of its own. iOS sends it with the save, which the server refuses as a name already taken.
+- Only what a profile can link is offered: the person's own tags, and interests that are on. iOS offers everything, and the server refuses the whole save. It does not say which interests are the person's own, so those can still be picked; the refusal is explained.
+- The profile form is a page with tabs that scroll, not a sheet with six segments.
+- A profile, tag or interest is on, off, made default or deleted from its row, not by swiping.
+- A built-in tag has only its switch. A built-in interest says it is built in when the server ignores a change.
+- The form of a tag that exists does not ask for a description, because the server ignores it.
+- Errors are sentences of ours. These services answer with the database's own words, and iOS shows them.
+- A name that is already in the list is not sent.
+
+The second suite of `AccessibilityProfileTests`, access in search results, comes with Wave 2.
 
 Analytics events not sent yet, because analytics is not built: `signup_completed`, `password_reset`, `email_change_requested`, `email_change_confirmed`, `discord_link_clicked`.
 

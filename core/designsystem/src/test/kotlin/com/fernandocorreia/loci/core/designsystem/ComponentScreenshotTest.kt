@@ -14,15 +14,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fernandocorreia.loci.core.designsystem.component.ChipGrid
 import com.fernandocorreia.loci.core.designsystem.component.EmptyState
 import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
 import com.fernandocorreia.loci.core.designsystem.component.LociCard
+import com.fernandocorreia.loci.core.designsystem.component.LociChoiceRow
 import com.fernandocorreia.loci.core.designsystem.component.LociGroup
 import com.fernandocorreia.loci.core.designsystem.component.LociPasswordField
 import com.fernandocorreia.loci.core.designsystem.component.LociQrCode
 import com.fernandocorreia.loci.core.designsystem.component.LociRadioRow
 import com.fernandocorreia.loci.core.designsystem.component.LociRow
+import com.fernandocorreia.loci.core.designsystem.component.LociStepperRow
+import com.fernandocorreia.loci.core.designsystem.component.LociSwitchRow
 import com.fernandocorreia.loci.core.designsystem.component.LociTextArea
 import com.fernandocorreia.loci.core.designsystem.component.LociTextField
 import com.fernandocorreia.loci.core.designsystem.component.Lockup
@@ -104,6 +108,20 @@ class ComponentScreenshotTest {
             }
             LociTextField(TextFieldState("Porto"), "City", icon = null)
             LociTextArea(TextFieldState(), "About you", placeholder = "A line or two")
+        }
+
+    @Test
+    fun formRows() =
+        captureAll("form_rows") {
+            LociGroup(title = "Search") {
+                LociSwitchRow("Dog friendly", isOn = true, onChange = {})
+                LociSwitchRow("Default profile", isOn = true, onChange = {}, subtitle = "Locked", enabled = false)
+                LociSwitchRow("Avoid crowds", isOn = false, onChange = {})
+                LociStepperRow("Radius: 1 km", canDecrease = false, canIncrease = true, onStep = {})
+                LociChoiceRow("Pace", listOf("Any", "Fast"), "Fast", onSelect = {}) { it }
+                LociChoiceRow("Slopes", listOf("Any"), "Any", onSelect = {}, enabled = false) { it }
+                ChipGrid(listOf("a" to "Museums", "b" to "Food tours", "c" to "Nature"), setOf("b"), onChange = {})
+            }
         }
 
     @Test

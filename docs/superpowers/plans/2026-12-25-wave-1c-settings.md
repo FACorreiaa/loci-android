@@ -128,3 +128,42 @@ Known and left: when another call finds its token refused in the moment between 
 - [x] **Screens and routes:** Security, Change password, Change email, Your data, the invite sheet, each with view model tests and screenshots.
 - [x] **End to end:** `maestro/security.yaml`, last, because it deletes the account.
 - [x] **Ledger.**
+
+# 1C.3: Travel profiles, interests, tags; then taste, memory, standing tasks
+
+Two pull requests: **1C.3a** profiles, interests, tags. **1C.3b** taste and privacy, what Lugarly remembers, standing tasks.
+
+**Read on the server (`70c00d2`), and what the app does about it:**
+
+- **A profile links only built-in interests and the person's own tags.** Any other id refuses the whole save with NotFound. iOS offers them all. We offer own tags, and interests unless the server says they are custom. It never says: `ToInterestProto` leaves `source` out. So NotFound on a save says a link was refused, never that the profile is gone.
+- **Without a default profile every search fails** (`FetchUserData`). iOS lets the default be switched off. Here the switch is locked on for the default profile.
+- **`UpdateUserPreferenceProfile{is_default: true}` hits the one-default index** before its trigger can clear the old one, and answers "profile name already exists". An update leaves `is_default` out, and `SetDefaultProfile` follows it.
+- **A tag belongs to one profile:** picking it elsewhere moves it. The form says so.
+- **Built-in tags and interests can only be switched on or off.** Renaming one is ignored, deleting one fails. Built-in tags have only the switch, as on the web.
+- **`UpdateTag` ignores the description,** so the form of an existing tag does not ask for it. A new tag or interest is always on.
+- **These services wrap every failure as Internal, SQL and all.** Their pages show our sentences, never the server's, and names are checked against the list before they are sent.
+- **Every new account has a "Default" profile,** and the server refuses to delete the default. No Delete on that row.
+
+**Decided:**
+
+- The profile form is a page of its own (`Route.TravelProfile`) with six scrolling tabs. iOS uses a sheet with six segments; at double text size those do not fit.
+- The four preference messages the form shows only in part go back as they came, from the stored profile.
+- Access needs are health data. They live in the view model only: not saved with the page, not logged, not sent before consent.
+- Interests and tags are one screen and one view model: `LabelKind`. The switch is on the row, as on the web.
+
+## Review focus for 1C.3a
+
+1. A profile with preferences the form does not show, saved unchanged: nothing is lost.
+2. Access needs typed without consent, or consent withdrawn: nothing leaves the phone, or the server is told to delete.
+3. A number out of range, a pair the wrong way round, a blank or unknown option from the server: the form opens and can be saved.
+4. The save works and the default call after it fails: the page stays, says so, and saving again is harmless.
+5. A name that is taken, a refused interest, no network: a sentence of ours, the typed text stays.
+
+## Tasks for 1C.3a
+
+- [x] **Rules** (`:core:domain`, `planning/`): `TravelProfileDraft`, `AccessNeeds`, `AccessDraft`, `TravelProfileOptions`. Port `AccessibilityProfileTests` (its first suite; the second is Wave 2) and the two travel profile cases of `SettingsPayloadTests`.
+- [x] **Data** (`:core:data`, `planning/`): `TravelProfileRepository`, `LabelRepository`, and the mapping to and from the messages.
+- [x] **Shared pieces:** `LociSwitchRow`, `LociStepperRow`, `LociChoiceRow`, `ChipGrid`.
+- [x] **Screens and routes:** Travel profiles, the profile form, Interests, Tags, with view model tests and screenshots.
+- [x] **End to end:** `maestro/planning.yaml`, before `security`.
+- [x] **Ledger.**

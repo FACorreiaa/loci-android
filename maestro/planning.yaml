@@ -1,0 +1,264 @@
+# Signed in: an interest and a tag of one's own, then a travel profile that uses them, kept by the server.
+appId: com.fernandocorreia.loci.minified
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+
+# Interests. The server has eleven of its own.
+- scrollUntilVisible:
+    element: "Interests"
+    visibilityPercentage: 100
+- tapOn: "Interests"
+- extendedWaitUntil:
+    visible: "Architecture.*"
+    timeout: 30000
+- tapOn: "New interest"
+- extendedWaitUntil:
+    visible: "Name"
+    timeout: 10000
+- tapOn: "Name"
+- inputText: "Azulejos"
+- hideKeyboard
+- tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Description"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Azulejos.*"
+    visibilityPercentage: 100
+- takeScreenshot: 20-interests
+# A built-in one keeps its name whatever we ask for, and the page says so.
+- scrollUntilVisible:
+    element: "Coffee.*"
+    visibilityPercentage: 100
+- tapOn: "Coffee.*"
+- extendedWaitUntil:
+    visible: "Edit interest"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Delete"
+    visibilityPercentage: 100
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "This one is built in.*"
+    timeout: 30000
+- takeScreenshot: 21-interest-built-in
+- back
+- extendedWaitUntil:
+    notVisible: "Edit interest"
+    timeout: 10000
+- tapOn: "Back"
+
+# Tags.
+- scrollUntilVisible:
+    element: "Tags"
+    visibilityPercentage: 100
+- tapOn: "Tags"
+- extendedWaitUntil:
+    visible: "touristy.*"
+    timeout: 30000
+- tapOn: "New tag"
+- extendedWaitUntil:
+    visible: "Name"
+    timeout: 10000
+- tapOn: "Name"
+- inputText: "Slow mornings"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Save"
+    visibilityPercentage: 100
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Slow mornings.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Yours"
+    timeout: 30000
+# The switch of a built-in one, still off when the page opens again. The state is on the row, not on its text.
+- scrollUntilVisible:
+    element: "touristy.*"
+    visibilityPercentage: 100
+- assertVisible:
+    checked: true
+    containsChild: "touristy.*"
+- tapOn: "touristy.*"
+- waitForAnimationToEnd
+- tapOn: "Back"
+- tapOn: "Tags"
+- extendedWaitUntil:
+    visible: "Yours"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "touristy.*"
+    visibilityPercentage: 100
+- assertNotVisible:
+    checked: true
+    containsChild: "touristy.*"
+- assertVisible:
+    checked: true
+    containsChild: "loud.*"
+- takeScreenshot: 22-tags
+- tapOn: "Back"
+
+# Profiles. A new account has one, called Default.
+- scrollUntilVisible:
+    element: "Travel profiles"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Travel profiles"
+- extendedWaitUntil:
+    visible: "Default.*"
+    timeout: 30000
+- takeScreenshot: 23-profiles
+- tapOn: "New profile"
+- extendedWaitUntil:
+    visible: "Profile name"
+    timeout: 30000
+- tapOn: "Profile name"
+- inputText: "Weekend walks"
+- hideKeyboard
+- tapOn: "Default profile"
+# The server links no interest of one's own, and then saves nothing. The page says why.
+- scrollUntilVisible:
+    element: "Azulejos"
+    visibilityPercentage: 100
+- tapOn: "Azulejos"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Nothing was saved.*"
+    timeout: 30000
+- takeScreenshot: 24-interest-refused
+- scrollUntilVisible:
+    element: "Azulejos"
+    visibilityPercentage: 100
+- tapOn: "Azulejos"
+- scrollUntilVisible:
+    element: "Coffee"
+    visibilityPercentage: 100
+- tapOn: "Coffee"
+- scrollUntilVisible:
+    element: "Slow mornings"
+    visibilityPercentage: 100
+- tapOn: "Slow mornings"
+- takeScreenshot: 24-profile
+# The tabs scroll along.
+- tapOn: "Activities"
+- tapOn: "Planning"
+- tapOn: "Access"
+- extendedWaitUntil:
+    visible: "Let Lugarly store my accessibility needs"
+    timeout: 10000
+- tapOn: "Let Lugarly store my accessibility needs"
+- scrollUntilVisible:
+    element: "Travelling with a stroller"
+    visibilityPercentage: 100
+- tapOn: "Travelling with a stroller"
+- takeScreenshot: 25-access
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Weekend walks.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "New profile"
+    timeout: 30000
+
+# It was created as the default. The first one takes that back in its form, then loses it from the list and can go.
+- extendedWaitUntil:
+    visible: "Options for Default"
+    timeout: 30000
+# The other "Default" is the mark on the row above.
+- tapOn:
+    text: "Default"
+    index: 1
+- extendedWaitUntil:
+    visible: "Default profile"
+    timeout: 30000
+- assertNotVisible:
+    checked: true
+    containsChild: "Default profile"
+- tapOn: "Default profile"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Options for Weekend walks"
+    timeout: 30000
+- takeScreenshot: 26-default-by-form
+- tapOn: "Options for Weekend walks"
+- tapOn: "Make default"
+- extendedWaitUntil:
+    visible: "Options for Default"
+    timeout: 30000
+- tapOn: "Options for Default"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    notVisible: "Options for Default"
+    timeout: 30000
+- takeScreenshot: 26-default-changed
+
+# Everything is still there after a relaunch, and the needs can be deleted.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Travel profiles"
+    visibilityPercentage: 100
+- tapOn: "Travel profiles"
+- extendedWaitUntil:
+    visible: "Weekend walks.*"
+    timeout: 30000
+- tapOn: "Weekend walks.*"
+- extendedWaitUntil:
+    visible: "Default profile"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Coffee"
+    visibilityPercentage: 100
+- assertVisible:
+    checked: true
+    containsChild: "Coffee"
+- scrollUntilVisible:
+    element: "Slow mornings"
+    visibilityPercentage: 100
+- assertVisible:
+    checked: true
+    containsChild: "Slow mornings"
+- takeScreenshot: 27-profile-kept
+- tapOn: "Activities"
+- tapOn: "Planning"
+- tapOn: "Access"
+- scrollUntilVisible:
+    element: "Delete my accessibility info"
+    visibilityPercentage: 100
+- tapOn: "Delete my accessibility info"
+- extendedWaitUntil:
+    visible: "Your accessibility needs will be deleted when you save."
+    timeout: 10000
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "New profile"
+    timeout: 30000
+- tapOn: "Weekend walks.*"
+- extendedWaitUntil:
+    visible: "Default profile"
+    timeout: 30000
+- tapOn: "Activities"
+- tapOn: "Planning"
+- tapOn: "Access"
+- extendedWaitUntil:
+    visible: "Let Lugarly store my accessibility needs"
+    timeout: 10000
+- takeScreenshot: 28-needs-deleted

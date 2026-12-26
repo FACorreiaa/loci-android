@@ -20,6 +20,8 @@ adb shell am start -W -n "$app/com.fernandocorreia.loci.MainActivity" \
   -a android.intent.action.VIEW -d "https://lociai.fyi/friends?tab=leaderboard"
 flow web-link
 
+flow planning
+
 # Last: it deletes the account.
 flow security
 # The person's file, whole and where they put it.

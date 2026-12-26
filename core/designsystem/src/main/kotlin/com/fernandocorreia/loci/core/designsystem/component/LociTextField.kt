@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
@@ -91,12 +92,14 @@ public fun LociTextArea(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     maxLength: Int = Int.MAX_VALUE,
+    enabled: Boolean = true,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     BasicTextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED),
+        enabled = enabled,
         inputTransformation = InputTransformation.maxLengthTrim(maxLength),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = LociTheme.colors.foreground),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

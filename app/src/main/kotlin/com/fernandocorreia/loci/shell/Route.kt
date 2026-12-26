@@ -63,4 +63,11 @@ internal sealed interface Route : NavKey {
         override val contentKey: String
             get() = "security-${form.name}"
     }
+
+    /** The form of a travel profile; with [id] null, of a new one. */
+    @Serializable
+    data class TravelProfile(val id: String?) : Route {
+        override val contentKey: String
+            get() = "travel-profile-${id.orEmpty()}"
+    }
 }

@@ -20,6 +20,10 @@ import com.fernandocorreia.loci.feature.settings.SecurityFormScreen
 import com.fernandocorreia.loci.feature.settings.SecurityScreen
 import com.fernandocorreia.loci.feature.settings.SettingsPage
 import com.fernandocorreia.loci.feature.settings.SettingsScreen
+import com.fernandocorreia.loci.feature.settings.planning.InterestsScreen
+import com.fernandocorreia.loci.feature.settings.planning.TagsScreen
+import com.fernandocorreia.loci.feature.settings.planning.TravelProfileScreen
+import com.fernandocorreia.loci.feature.settings.planning.TravelProfilesScreen
 
 /** The page of a [Route], and [hub] on Profile. What a later slice builds says so until then, as iOS did. */
 @Composable
@@ -37,9 +41,14 @@ internal fun ShellPage(route: Route, state: ShellState, hub: @Composable () -> U
                 SettingsPage.Security ->
                     SecurityScreen(onOpen = { state.push(route, Route.Security(it)) }, onBack = onBack)
                 SettingsPage.Data -> AccountDataScreen(onBack)
+                SettingsPage.TravelProfiles ->
+                    TravelProfilesScreen(onOpen = { state.push(route, Route.TravelProfile(it)) }, onBack = onBack)
+                SettingsPage.Interests -> InterestsScreen(onBack)
+                SettingsPage.Tags -> TagsScreen(onBack)
                 else -> ComingSoon(route.page.title, onBack)
             }
         is Route.Security -> SecurityFormScreen(route.form, onBack)
+        is Route.TravelProfile -> TravelProfileScreen(route.id, onBack)
         is Route.Page ->
             when (val link = route.link) {
                 is AppLink.ResetPassword -> ResetPasswordScreen(link.token, isSignedIn = true, onDone = onBack)

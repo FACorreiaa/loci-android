@@ -6,5 +6,8 @@
     <string name="password_hide">Hide password</string>
     <string name="back">Back</string>
     <string name="try_again">Try again</string>
+    <string name="chosen">Chosen</string>
+    <string name="less">Less: %1$s</string>
+    <string name="more">More: %1$s</string>
     <string name="error_offline">Lugarly can\'t be reached. Check your connection and try again.</string>
 </resources>

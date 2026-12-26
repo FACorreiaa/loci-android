@@ -1,5 +1,6 @@
 package com.fernandocorreia.loci.feature.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -18,7 +19,9 @@ import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.PageCenter
 import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.designsystem.text.asString
+import com.fernandocorreia.loci.core.designsystem.text.toUiText
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
+import com.fernandocorreia.loci.core.domain.ApiError
 
 /** Before a page has something to show: a spinner, or why it could not load. Never an empty form that would save. */
 @Composable
@@ -43,3 +46,6 @@ internal fun SaveAction(isSaving: Boolean, isEnabled: Boolean, onSave: () -> Uni
         TextButton(onSave, enabled = isEnabled && !isSaving) { Text(stringResource(R.string.save)) }
     }
 }
+
+/** For the services that answer with the database's own words: our sentence, or that there is no connection. */
+internal fun ApiError.toOwnText(@StringRes fallback: Int): UiText? = copy(serverMessage = null).toUiText(fallback)

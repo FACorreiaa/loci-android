@@ -86,7 +86,8 @@ class ShellStateTest {
 
     @Test
     fun everyPageOfTheHubSurvivesBeingSaved() {
-        val settings = SettingsPage.entries.map(Route::Setting) + SecurityForm.entries.map(Route::Security)
+        val forms = listOf("p1", null).map(Route::TravelProfile)
+        val settings = SettingsPage.entries.map(Route::Setting) + SecurityForm.entries.map(Route::Security) + forms
         val pages = YouSection.entries.map(Route::Section) + Route.Settings + settings
         state.select(AppTab.Profile)
         for (page in pages) {

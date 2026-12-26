@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,8 +78,20 @@ private fun HubRoute(
 ) {
     val plan by viewModel.plan.collectAsStateWithLifecycle()
     val rank by viewModel.rank.collectAsStateWithLifecycle()
+    var showsInvite by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel) { viewModel.refresh() }
-    HubContent(username, version, plan, rank, onOpen, onOpenSettings, onSignOut, modifier)
+    HubContent(
+        username,
+        version,
+        plan,
+        rank,
+        onOpen,
+        onInvite = { showsInvite = true },
+        onOpenSettings = onOpenSettings,
+        onSignOut = onSignOut,
+        modifier = modifier,
+    )
+    if (showsInvite) InviteSheet(onDismiss = { showsInvite = false })
 }
 
 @Composable
@@ -88,6 +101,7 @@ internal fun HubContent(
     plan: Entitlements?,
     rank: FieldProfile?,
     onOpen: (YouSection) -> Unit,
+    onInvite: () -> Unit,
     onOpenSettings: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -100,6 +114,7 @@ internal fun HubContent(
                 YouSection.entries.forEach { section ->
                     LociRow(stringResource(section.title), icon = section.icon, onClick = { onOpen(section) })
                 }
+                LociRow(stringResource(R.string.invite), icon = R.drawable.ic_share, onClick = onInvite)
             }
             LociGroup {
                 LociRow(stringResource(R.string.settings), icon = R.drawable.ic_settings, onClick = onOpenSettings)

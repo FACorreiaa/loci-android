@@ -1,13 +1,21 @@
 package com.fernandocorreia.loci.core.data.di
 
+import com.fernandocorreia.loci.core.data.account.AccountDataRepository
 import com.fernandocorreia.loci.core.data.account.AccountRepository
+import com.fernandocorreia.loci.core.data.account.ConnectAccountDataRepository
 import com.fernandocorreia.loci.core.data.account.ConnectAccountRepository
 import com.fernandocorreia.loci.core.data.account.ConnectPlanRepository
+import com.fernandocorreia.loci.core.data.account.ConnectSecurityRepository
+import com.fernandocorreia.loci.core.data.account.ConnectTwoFactorRepository
 import com.fernandocorreia.loci.core.data.account.PlanRepository
+import com.fernandocorreia.loci.core.data.account.SecurityRepository
+import com.fernandocorreia.loci.core.data.account.TwoFactorRepository
 import com.fernandocorreia.loci.core.data.auth.AuthRepository
 import com.fernandocorreia.loci.core.data.auth.ConnectAuthRepository
 import com.fernandocorreia.loci.core.data.progress.ConnectProgressRepository
 import com.fernandocorreia.loci.core.data.progress.ProgressRepository
+import com.fernandocorreia.loci.core.data.social.ConnectInviteRepository
+import com.fernandocorreia.loci.core.data.social.InviteRepository
 import com.fernandocorreia.loci.core.domain.SessionEndCleaner
 import dagger.Binds
 import dagger.Module
@@ -25,6 +33,14 @@ internal interface DataModule {
     @Binds fun plan(repository: ConnectPlanRepository): PlanRepository
 
     @Binds @IntoSet fun planCleaner(repository: ConnectPlanRepository): SessionEndCleaner
+
+    @Binds fun security(repository: ConnectSecurityRepository): SecurityRepository
+
+    @Binds fun twoFactor(repository: ConnectTwoFactorRepository): TwoFactorRepository
+
+    @Binds fun accountData(repository: ConnectAccountDataRepository): AccountDataRepository
+
+    @Binds fun invite(repository: ConnectInviteRepository): InviteRepository
 
     @Binds fun progress(repository: ConnectProgressRepository): ProgressRepository
 }

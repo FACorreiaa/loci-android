@@ -4,6 +4,7 @@ import com.connectrpc.Code
 import com.connectrpc.ResponseMessage
 import com.fernandocorreia.proto.loci.auth.AuthServiceClient
 import com.fernandocorreia.proto.loci.auth.TokenResponse
+import com.fernandocorreia.proto.loci.auth.disableMFARequest
 import com.fernandocorreia.proto.loci.auth.getMFAStatusRequest
 import com.fernandocorreia.proto.loci.auth.refreshTokenRequest
 import com.fernandocorreia.proto.loci.auth.tokenResponse
@@ -62,6 +63,20 @@ class AuthorizedClientTest {
         assertEquals("Bearer t2", server.next().headers["Authorization"])
         assertEquals(2, server.requestCount)
         assertEquals(listOf("t1"), tokens.refused)
+    }
+
+    /** A wrong password or code must count once. */
+    @Test
+    fun sendsOnceWhenItDoesNotRepeat() = runBlocking {
+        tokens.next = "t2"
+        val config = ApiConfig(server.url("/").toString(), "Lugarly/test")
+        val once = AuthServiceClient(AuthorizedClient(apiClient(config), tokens, repeats = false))
+        server.enqueue(refused())
+        server.enqueue(ok())
+        assertTrue(once.disableMFA(disableMFARequest { code = "123456" }) is ResponseMessage.Failure)
+        assertEquals("Bearer t1", server.next().headers["Authorization"])
+        assertEquals(1, server.requestCount)
+        assertTrue(tokens.refused.isEmpty())
     }
 
     @Test

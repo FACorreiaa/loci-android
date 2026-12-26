@@ -5,6 +5,7 @@ import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.OpenedLink
 import com.fernandocorreia.loci.core.session.SessionPhase
 import com.fernandocorreia.loci.core.session.Sessions
+import com.fernandocorreia.loci.core.session.SignOutReason
 import com.fernandocorreia.loci.core.storage.PendingInvite
 import com.fernandocorreia.loci.core.storage.StoredSession
 import kotlinx.coroutines.CoroutineScope
@@ -36,7 +37,7 @@ class MainViewModelTest {
     @Test
     fun aLinkFromAColdStartWaitsForTheSignIn() {
         viewModel.open("loci://trips/t1")
-        sessions.phase.value = SessionPhase.SignedOut
+        sessions.phase.value = SessionPhase.SignedOut()
         assertEquals(trip, viewModel.link.value)
         sessions.phase.value = SessionPhase.SignedIn("u1", "ana")
         assertEquals(trip, viewModel.link.value)
@@ -65,7 +66,7 @@ class MainViewModelTest {
     fun aLinkOfTheSessionThatEndedIsForgotten() {
         sessions.phase.value = SessionPhase.SignedIn("u1", "ana")
         viewModel.open("loci://trips/t1")
-        sessions.phase.value = SessionPhase.SignedOut
+        sessions.phase.value = SessionPhase.SignedOut()
         assertNull(viewModel.link.value)
     }
 
@@ -95,7 +96,7 @@ class MainViewModelTest {
 
         override suspend fun renamed(username: String) = Unit
 
-        override suspend fun signOut() = Unit
+        override suspend fun signOut(reason: SignOutReason?) = Unit
     }
 
     private class FakeInvite : PendingInvite {

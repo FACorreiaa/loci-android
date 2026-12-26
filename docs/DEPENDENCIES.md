@@ -3,7 +3,7 @@
 Written by `tools/check_dependencies.py`; do not edit. Vulnerabilities are from osv.dev and
 licences from each package's POM.
 
-Checked 2026-12-24: 801 packages in the build, 165 of them in the app.
+Checked 2026-12-25: 808 packages in the build, 166 of them in the app.
 
 ## Version catalog
 
@@ -35,6 +35,7 @@ Checked 2026-12-24: 801 packages in the build, 165 of them in the app.
 | `com.google.devtools.ksp:symbol-processing-gradle-plugin` | 2.3.14 | Apache-2.0 | none |
 | `com.google.protobuf:protobuf-kotlin-lite` | 4.37.1 | BSD | none |
 | `com.google.protobuf:protoc` | 4.37.1 | BSD | none |
+| `com.google.zxing:core` | 3.5.4 | Apache-2.0 | none |
 | `com.squareup.okhttp3:mockwebserver3` | 5.5.1 | Apache-2.0 | none |
 | `com.squareup.okhttp3:okhttp` | 5.5.1 | Apache-2.0 | none |
 | `dev.detekt:detekt-api` | 2.0.0-alpha.6 | Apache-2.0 | none |

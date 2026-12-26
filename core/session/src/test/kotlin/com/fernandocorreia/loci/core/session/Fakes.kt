@@ -1,7 +1,11 @@
 package com.fernandocorreia.loci.core.session
 
+import com.fernandocorreia.loci.core.domain.ApiResult
+import com.fernandocorreia.loci.core.domain.map
 import com.fernandocorreia.loci.core.storage.SessionStore
 import com.fernandocorreia.loci.core.storage.StoredSession
+import com.fernandocorreia.proto.loci.auth.DeviceSession
+import com.fernandocorreia.proto.loci.auth.deviceSession
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
@@ -45,4 +49,12 @@ internal class FakeServer(var onRefresh: suspend (String) -> TokenRefreshResult 
     }
 
     override suspend fun logout(accessToken: String, refreshToken: String) = onLogout(accessToken, refreshToken)
+
+    var onDevices: suspend (access: String, refresh: String) -> ApiResult<Unit> = { _, _ -> ApiResult.Ok(Unit) }
+
+    override suspend fun devices(accessToken: String, refreshToken: String): ApiResult<List<DeviceSession>> =
+        onDevices(accessToken, refreshToken).map { listOf(deviceSession { id = "d1" }) }
+
+    override suspend fun endOtherDevices(accessToken: String, refreshToken: String): ApiResult<Unit> =
+        onDevices(accessToken, refreshToken)
 }

@@ -12,9 +12,12 @@ import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.AppTab
 import com.fernandocorreia.loci.feature.auth.ConfirmEmailScreen
 import com.fernandocorreia.loci.feature.auth.ResetPasswordScreen
+import com.fernandocorreia.loci.feature.settings.AccountDataScreen
 import com.fernandocorreia.loci.feature.settings.AccountProfileScreen
 import com.fernandocorreia.loci.feature.settings.HubScreen
 import com.fernandocorreia.loci.feature.settings.RegionScreen
+import com.fernandocorreia.loci.feature.settings.SecurityFormScreen
+import com.fernandocorreia.loci.feature.settings.SecurityScreen
 import com.fernandocorreia.loci.feature.settings.SettingsPage
 import com.fernandocorreia.loci.feature.settings.SettingsScreen
 
@@ -31,8 +34,12 @@ internal fun ShellPage(route: Route, state: ShellState, hub: @Composable () -> U
             when (route.page) {
                 SettingsPage.Profile -> AccountProfileScreen(onBack)
                 SettingsPage.Region -> RegionScreen(onBack)
+                SettingsPage.Security ->
+                    SecurityScreen(onOpen = { state.push(route, Route.Security(it)) }, onBack = onBack)
+                SettingsPage.Data -> AccountDataScreen(onBack)
                 else -> ComingSoon(route.page.title, onBack)
             }
+        is Route.Security -> SecurityFormScreen(route.form, onBack)
         is Route.Page ->
             when (val link = route.link) {
                 is AppLink.ResetPassword -> ResetPasswordScreen(link.token, isSignedIn = true, onDone = onBack)

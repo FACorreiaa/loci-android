@@ -38,6 +38,16 @@ public sealed interface MfaAnswer {
     public data class Code(val code: String) : MfaAnswer
 
     public data class Recovery(val code: String) : MfaAnswer
+
+    public companion object {
+        private val fromTheApp = Regex("[0-9]{6}")
+
+        /** Six digits, however they are spaced, are from the app. Anything else is a recovery code. */
+        public fun of(typed: String): MfaAnswer {
+            val digits = typed.filterNot { it.isWhitespace() }
+            return if (fromTheApp.matches(digits)) Code(digits) else Recovery(typed.trim())
+        }
+    }
 }
 
 /** Signing in with email. */

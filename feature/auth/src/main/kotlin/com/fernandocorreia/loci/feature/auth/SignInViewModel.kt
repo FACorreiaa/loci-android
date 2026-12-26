@@ -12,6 +12,7 @@ import com.fernandocorreia.loci.core.designsystem.text.Message
 import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.designsystem.text.toUiText
 import com.fernandocorreia.loci.core.domain.ApiResult
+import com.fernandocorreia.loci.core.session.SignOutReason
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -37,6 +38,14 @@ internal class SignInFields {
     val email = TextFieldState()
     val password = TextFieldState()
     val confirm = TextFieldState()
+
+    fun signInProblem(): Int? = if (email.isBlank() || password.text.isEmpty()) R.string.error_sign_in_empty else null
+
+    fun signUpProblem(): Int? {
+        val isMissing = email.isBlank() || username.isBlank() || password.text.isEmpty()
+        val differs = !password.text.contentEquals(confirm.text)
+        return if (isMissing) R.string.error_sign_up_empty else R.string.error_passwords_differ.takeIf { differs }
+    }
 }
 
 /** iOS's `LoginViewModel`. A finished sign-in changes the session's phase, and the app leaves this screen. */
@@ -45,9 +54,22 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
     private val current = MutableStateFlow(SignInState())
     private var challenge: String? = null
     private var request: Job? = null
+    private var explained: SignOutReason? = null
 
     val state: StateFlow<SignInState> = current.asStateFlow()
     val fields = SignInFields()
+
+    /** Says once why the last session ended: turning the phone must not bring it back over a newer message. */
+    fun explain(reason: SignOutReason?) {
+        if (reason == null || reason == explained) return
+        explained = reason
+        val sentence =
+            when (reason) {
+                SignOutReason.PasswordChanged -> R.string.signed_out_password
+                SignOutReason.AccountDeleted -> R.string.signed_out_deleted
+            }
+        current.update { it.copy(message = Message(UiText.Resource(sentence), isError = false)) }
+    }
 
     fun switchMode(isSignUp: Boolean) {
         if (!current.value.isLoading) current.value = SignInState(isSignUp = isSignUp)
@@ -55,7 +77,7 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
 
     fun submit() {
         if (current.value.isLoading) return
-        val problem = if (current.value.isSignUp) signUpProblem() else signInProblem()
+        val problem = if (current.value.isSignUp) fields.signUpProblem() else fields.signInProblem()
         if (problem != null) {
             show(UiText.Resource(problem))
         } else if (current.value.isSignUp) {
@@ -79,15 +101,6 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
         request?.cancel()
         challenge = null
         current.update { it.copy(isLoading = false, asksForCode = false, codeError = null) }
-    }
-
-    private fun signInProblem(): Int? =
-        if (fields.email.isBlank() || fields.password.text.isEmpty()) R.string.error_sign_in_empty else null
-
-    private fun signUpProblem(): Int? {
-        val isMissing = fields.email.isBlank() || fields.username.isBlank() || fields.password.text.isEmpty()
-        val differs = !fields.password.text.contentEquals(fields.confirm.text)
-        return if (isMissing) R.string.error_sign_up_empty else R.string.error_passwords_differ.takeIf { differs }
     }
 
     private suspend fun signIn() {
@@ -122,6 +135,7 @@ internal class SignInViewModel @Inject constructor(private val auth: AuthReposit
     /** This outlives the screen: what was typed must not be there for whoever signs out. */
     private fun finish() {
         challenge = null
+        explained = null
         listOf(fields.username, fields.email, fields.password, fields.confirm).forEach { it.clearText() }
         current.value = SignInState()
     }

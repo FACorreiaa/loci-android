@@ -45,7 +45,7 @@ class SessionManagerTest {
     fun opensSignedOutWithoutASession() = runTest {
         val manager = manager()
         manager.start()
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
     }
 
     @Test
@@ -54,7 +54,7 @@ class SessionManagerTest {
         store.unreadable = true
         val manager = manager()
         manager.start()
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
         assertEquals(session(), store.session)
     }
 
@@ -79,7 +79,7 @@ class SessionManagerTest {
         val manager = manager()
         manager.start()
         manager.renamed("anna")
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
         assertNull(store.session)
     }
 
@@ -89,7 +89,7 @@ class SessionManagerTest {
         manager.start()
         store.unreadable = true
         assertFalse(manager.signedIn(session(), isNewUser = false))
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
     }
 
     @Test
@@ -98,10 +98,41 @@ class SessionManagerTest {
         val manager = signedIn()
         manager.signOut()
         assertEquals(listOf("before", "clean", "logout r1", "clean again"), log)
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
         assertNull(store.session)
         manager.signOut()
         assertEquals(4, log.size, "a second sign-out has nothing to do")
+    }
+
+    @Test
+    fun aPasswordChangeSignsOutLikeAnyOtherAndSaysWhy() = runTest {
+        server.onLogout = { _, _ -> log += "logout" }
+        val manager = signedIn()
+        manager.signOut(SignOutReason.PasswordChanged)
+        assertEquals(listOf("before", "clean", "logout", "clean again"), log)
+        assertEquals(SessionPhase.SignedOut(SignOutReason.PasswordChanged), manager.phase.value)
+    }
+
+    /** With the session already dead on the server, the refresh that logging out needs is refused. */
+    @Test
+    fun theReasonSurvivesARefusedRefreshOnTheWayOut() = runTest {
+        server.onRefresh = { TokenRefreshResult.Rejected }
+        val manager = manager()
+        manager.signedIn(session(jwt(secondsLeft = -60)), isNewUser = false)
+        manager.signOut(SignOutReason.PasswordChanged)
+        runCurrent()
+        assertEquals(SessionPhase.SignedOut(SignOutReason.PasswordChanged), manager.phase.value)
+        assertNull(store.session)
+    }
+
+    @Test
+    fun aDeletedAccountHasNothingToTellTheServer() = runTest {
+        server.onLogout = { _, _ -> log += "logout" }
+        val manager = signedIn()
+        manager.signOut(SignOutReason.AccountDeleted)
+        assertEquals(listOf("clean", "clean again"), log)
+        assertEquals(SessionPhase.SignedOut(SignOutReason.AccountDeleted), manager.phase.value)
+        assertNull(store.session)
     }
 
     @Test
@@ -119,7 +150,7 @@ class SessionManagerTest {
         server.onLogout = { _, _ -> awaitCancellation() }
         val manager = signedIn()
         manager.signOut()
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
         assertTrue(currentTime <= 6_000, "$currentTime ms")
     }
 
@@ -136,7 +167,7 @@ class SessionManagerTest {
         val manager = signedIn()
         manager.signOut()
         assertEquals(listOf("before", "clean", "clean again"), log)
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
     }
 
     @Test
@@ -147,7 +178,7 @@ class SessionManagerTest {
         manager.signedIn(session(jwt(secondsLeft = -60)), isNewUser = false)
         assertNull(tokens.accessToken())
         runCurrent()
-        assertEquals(SessionPhase.SignedOut, manager.phase.value)
+        assertEquals(SessionPhase.SignedOut(), manager.phase.value)
         assertEquals(listOf("clean again"), log)
     }
 

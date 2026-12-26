@@ -39,7 +39,7 @@ constructor(
             var last: SessionPhase = SessionPhase.Launching
             sessions.phase.collect { phase ->
                 // Only when a session ends: at launch, a link may already wait for the sign-in to come.
-                if (last is SessionPhase.SignedIn && phase == SessionPhase.SignedOut) taken()
+                if (last is SessionPhase.SignedIn && phase is SessionPhase.SignedOut) taken()
                 last = phase
             }
         }

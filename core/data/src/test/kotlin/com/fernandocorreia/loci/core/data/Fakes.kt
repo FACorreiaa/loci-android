@@ -12,11 +12,12 @@ import com.connectrpc.UnaryBlockingCall
 import com.connectrpc.http.Cancelable
 import com.fernandocorreia.loci.core.session.SessionPhase
 import com.fernandocorreia.loci.core.session.Sessions
+import com.fernandocorreia.loci.core.session.SignOutReason
 import com.fernandocorreia.loci.core.storage.StoredSession
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class FakeSessions : Sessions {
-    override val phase = MutableStateFlow<SessionPhase>(SessionPhase.SignedOut)
+    override val phase = MutableStateFlow<SessionPhase>(SessionPhase.SignedOut())
     var kept: Pair<StoredSession, Boolean>? = null
     var keeps = true
 
@@ -33,7 +34,11 @@ internal class FakeSessions : Sessions {
         name = username
     }
 
-    override suspend fun signOut() = Unit
+    val signOuts = mutableListOf<SignOutReason?>()
+
+    override suspend fun signOut(reason: SignOutReason?) {
+        signOuts += reason
+    }
 }
 
 /** Replies by method name: a message, or the exception to fail with. */

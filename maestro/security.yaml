@@ -1,0 +1,168 @@
+# Last, signed in: two-factor on and off, the email link, the export, a new password, and the account deleted.
+appId: com.fernandocorreia.loci.minified
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Invite"
+    visibilityPercentage: 100
+- tapOn: "Invite"
+- extendedWaitUntil:
+    visible: "QR code for your invite link"
+    timeout: 30000
+- takeScreenshot: 12-invite
+# The system's list of apps opens over the sheet. The flow sends nothing.
+- tapOn:
+    text: "Invite"
+    below: "Anyone who opens.*"
+- extendedWaitUntil:
+    notVisible: "QR code for your invite link"
+    timeout: 30000
+- takeScreenshot: 12-share
+- back
+- extendedWaitUntil:
+    visible: "QR code for your invite link"
+    timeout: 30000
+- tapOn: "Done"
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+- tapOn: "Security"
+- extendedWaitUntil:
+    visible: "Turn on two-factor"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "This device.*"
+    timeout: 30000
+- takeScreenshot: 13-security
+- tapOn: "Turn on two-factor"
+# The emulator has none.
+- scrollUntilVisible:
+    element: "Open in authenticator app"
+    visibilityPercentage: 100
+- tapOn: "Open in authenticator app"
+- extendedWaitUntil:
+    visible: "No authenticator app.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "[A-Z2-7]{32}"
+    visibilityPercentage: 100
+- copyTextFrom: "[A-Z2-7]{32}"
+- evalScript: ${output.key = maestro.copiedText}
+- takeScreenshot: 14-setup
+- scrollUntilVisible:
+    element: "6-digit code"
+    visibilityPercentage: 100
+- tapOn: "6-digit code"
+- runScript:
+    file: totp.js
+    env:
+      KEY: ${output.key}
+- inputText: ${output.code}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Save these recovery codes.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "[A-Z2-9]{5}-[A-Z2-9]{5}.*"
+    visibilityPercentage: 100
+- copyTextFrom: "[A-Z2-9]{5}-[A-Z2-9]{5}.*"
+- evalScript: ${output.recovery = maestro.copiedText.split('\n')[0]}
+- takeScreenshot: 15-recovery-codes
+- scrollUntilVisible:
+    element: "I've saved them"
+    visibilityPercentage: 100
+- tapOn: "I've saved them"
+- scrollUntilVisible:
+    element: "Code from your authenticator"
+    visibilityPercentage: 100
+- tapOn: "Code from your authenticator"
+- inputText: ${output.recovery}
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Turn off two-factor"
+    visibilityPercentage: 100
+- tapOn: "Turn off two-factor"
+- extendedWaitUntil:
+    visible: "Turn on two-factor"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Change email"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Change email"
+- tapOn: "Current password"
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- inputText: "new@example.com"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Check your inbox"
+    timeout: 30000
+- takeScreenshot: 16-email-sent
+- tapOn: "Back"
+- tapOn: "Back"
+- tapOn: "Your data"
+- tapOn: "Export my data"
+# The system's own dialog, with its own button.
+- extendedWaitUntil:
+    visible: "Save"
+    timeout: 60000
+- takeScreenshot: 17-save-dialog
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Saved."
+    timeout: 30000
+- takeScreenshot: 18-exported
+- tapOn: "Back"
+- tapOn: "Security"
+- tapOn: "Change password"
+- tapOn: "Current password"
+- inputText: ${PASSWORD}
+- pressKey: Enter
+- inputText: ${NEW_PASSWORD}
+- pressKey: Enter
+- inputText: ${NEW_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Password changed.*"
+    timeout: 30000
+- takeScreenshot: 19-password-changed
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: ${NEW_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+- tapOn: "Your data"
+- tapOn: "Type DELETE to confirm"
+- inputText: "DELETE"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Delete my account"
+    visibilityPercentage: 100
+- tapOn: "Delete my account"
+- extendedWaitUntil:
+    visible: "Your account is deleted."
+    timeout: 30000
+- takeScreenshot: 20-deleted
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- pressKey: Enter
+- inputText: ${NEW_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "User not found|.*credentials.*"
+    timeout: 30000

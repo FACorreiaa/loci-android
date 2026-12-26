@@ -9,6 +9,7 @@ import com.fernandocorreia.loci.core.designsystem.text.Message
 import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.domain.ApiError.Kind
 import com.fernandocorreia.loci.core.domain.ApiResult
+import com.fernandocorreia.loci.core.session.SignOutReason
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +42,23 @@ class SignInViewModelTest {
         viewModel.submit()
         assertEquals(error(R.string.error_sign_in_empty), state.message)
         assertTrue(auth.asked.isEmpty())
+    }
+
+    @Test
+    fun saysOnceWhyTheLastSessionEnded() {
+        viewModel.explain(null)
+        assertNull(state.message)
+        viewModel.explain(SignOutReason.PasswordChanged)
+        assertEquals(Message(UiText.Resource(R.string.signed_out_password), isError = false), state.message)
+        fill(password = "")
+        viewModel.submit()
+        viewModel.explain(SignOutReason.PasswordChanged)
+        assertEquals(error(R.string.error_sign_in_empty), state.message, "a rotation brings nothing back")
+        fill()
+        viewModel.submit()
+        viewModel.explain(SignOutReason.PasswordChanged)
+        val again = Message(UiText.Resource(R.string.signed_out_password), isError = false)
+        assertEquals(again, state.message, "the next session may end the same way")
     }
 
     @Test

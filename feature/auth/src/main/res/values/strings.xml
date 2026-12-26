@@ -24,6 +24,9 @@
     <string name="error_reset">Password reset failed.</string>
     <string name="account_created">Account created. Sign in to continue.</string>
 
+    <string name="signed_out_password">Password changed. Sign in with the new one.</string>
+    <string name="signed_out_deleted">Your account is deleted.</string>
+
     <string name="mfa_title">Two-Factor Authentication</string>
     <string name="mfa_message">Enter the verification code from your authenticator app to complete sign in.</string>
     <string name="mfa_code">6-Digit Code</string>

@@ -5,8 +5,10 @@ cd "$(dirname "$0")/.."
 
 app=com.fernandocorreia.loci.minified
 password="Aa1-$(openssl rand -hex 8)"
+new_password="Bb2-$(openssl rand -hex 8)"
 flow() {
-  maestro test "maestro/$1.yaml" -e USERNAME=ana -e EMAIL=ana@example.com -e PASSWORD="$password" --test-output-dir out
+  maestro test "maestro/$1.yaml" -e USERNAME=ana -e EMAIL=ana@example.com -e PASSWORD="$password" \
+    -e NEW_PASSWORD="$new_password" --test-output-dir out
 }
 
 flow sign-in
@@ -17,3 +19,8 @@ flow settings
 adb shell am start -W -n "$app/com.fernandocorreia.loci.MainActivity" \
   -a android.intent.action.VIEW -d "https://lociai.fyi/friends?tab=leaderboard"
 flow web-link
+
+# Last: it deletes the account.
+flow security
+# The person's file, whole and where they put it.
+adb shell cat /sdcard/Download/loci-data-export.json | python3 -m json.tool > /dev/null

@@ -41,9 +41,19 @@ public fun LociButton(
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = if (primary) LociColors.PrimaryFill else LociTheme.colors.card,
-                contentColor = if (primary) Color.White else LociTheme.colors.foreground,
+                contentColor =
+                    when (style) {
+                        LociButtonStyle.Primary -> Color.White
+                        LociButtonStyle.Secondary -> LociTheme.colors.foreground
+                        LociButtonStyle.Danger -> LociTheme.colors.destructive
+                    },
             ),
-        border = if (primary) null else BorderStroke(1.dp, LociTheme.colors.mutedForeground),
+        border =
+            when (style) {
+                LociButtonStyle.Primary -> null
+                LociButtonStyle.Secondary -> BorderStroke(1.dp, LociTheme.colors.mutedForeground)
+                LociButtonStyle.Danger -> BorderStroke(1.dp, LociTheme.colors.destructive)
+            },
         contentPadding = PaddingValues(horizontal = LociTheme.spacing.lg, vertical = LociTheme.spacing.md),
     ) {
         Row(

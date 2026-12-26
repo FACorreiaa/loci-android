@@ -131,6 +131,7 @@ com.google.dagger:hilt-core:2.60.1=releaseRuntimeClasspath
 com.google.guava:listenablefuture:1.0=releaseRuntimeClasspath
 com.google.protobuf:protobuf-javalite:4.37.1=releaseRuntimeClasspath
 com.google.protobuf:protobuf-kotlin-lite:4.37.1=releaseRuntimeClasspath
+com.google.zxing:core:3.5.4=releaseRuntimeClasspath
 com.squareup.moshi:moshi-kotlin:1.15.2=releaseRuntimeClasspath
 com.squareup.moshi:moshi:1.15.2=releaseRuntimeClasspath
 com.squareup.okhttp3:okhttp-android:5.5.1=releaseRuntimeClasspath

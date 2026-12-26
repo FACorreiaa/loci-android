@@ -18,6 +18,7 @@ import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 import com.fernandocorreia.loci.core.domain.link.AppLink
 import com.fernandocorreia.loci.core.domain.link.OpenedLink
 import com.fernandocorreia.loci.core.session.SessionPhase
+import com.fernandocorreia.loci.core.session.SignOutReason
 import com.fernandocorreia.loci.feature.auth.ConfirmEmailScreen
 import com.fernandocorreia.loci.feature.auth.ResetPasswordScreen
 import com.fernandocorreia.loci.feature.auth.SignInScreen
@@ -42,7 +43,7 @@ internal fun RootScreen(
         updateTransition(phase, label = "root").Crossfade(contentKey = { it.screen }) { shown ->
             when (shown) {
                 SessionPhase.Launching -> Unit
-                SessionPhase.SignedOut -> SignedOut((link as? OpenedLink.Page)?.link, onLinkOpen)
+                is SessionPhase.SignedOut -> SignedOut(shown.reason, (link as? OpenedLink.Page)?.link, onLinkOpen)
                 is SessionPhase.SignedIn -> OwnState { SignedIn(link, onLinkOpen) { hub(shown.username, it) } }
             }
         }
@@ -53,13 +54,13 @@ private val SessionPhase.screen: String
     get() =
         when (this) {
             SessionPhase.Launching -> "launching"
-            SessionPhase.SignedOut -> "signed-out"
+            is SessionPhase.SignedOut -> "signed-out"
             is SessionPhase.SignedIn -> "user-$userId"
         }
 
 /** The two links of our emails open without a session. Any other waits for the sign-in. */
 @Composable
-private fun SignedOut(link: AppLink?, onLinkOpen: () -> Unit) {
+private fun SignedOut(reason: SignOutReason?, link: AppLink?, onLinkOpen: () -> Unit) {
     key(link?.takeIf { it.isAuthEdge }) {
         OwnState {
             when (link) {
@@ -71,7 +72,7 @@ private fun SignedOut(link: AppLink?, onLinkOpen: () -> Unit) {
                     BackHandler(onBack = onLinkOpen)
                     ConfirmEmailScreen(link.token, onDone = onLinkOpen)
                 }
-                else -> SignInScreen()
+                else -> SignInScreen(reason)
             }
         }
     }

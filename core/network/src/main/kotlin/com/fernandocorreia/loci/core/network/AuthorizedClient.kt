@@ -13,10 +13,14 @@ import com.connectrpc.http.Cancelable
 
 /**
  * Puts the access token on every call, unless the caller set `Authorization` itself. A unary call that comes back
- * `UNAUTHENTICATED` is repeated once with a new token. A stream is not: whoever reads it opens it again.
+ * `UNAUTHENTICATED` is repeated once with a new token, if it [repeats]. A stream is not: whoever reads it opens it
+ * again.
  */
-public class AuthorizedClient(private val delegate: ProtocolClientInterface, private val tokens: TokenSource) :
-    ProtocolClientInterface {
+public class AuthorizedClient(
+    private val delegate: ProtocolClientInterface,
+    private val tokens: TokenSource,
+    private val repeats: Boolean = true,
+) : ProtocolClientInterface {
     override suspend fun <Input : Any, Output : Any> unary(
         request: Input,
         headers: Headers,
@@ -25,7 +29,7 @@ public class AuthorizedClient(private val delegate: ProtocolClientInterface, pri
         val token = tokenFor(headers)
         val first = delegate.unary(request, token?.let { headers.withToken(it) } ?: headers, methodSpec)
         val refused = (first as? ResponseMessage.Failure)?.cause?.code == Code.UNAUTHENTICATED
-        val replacement = if (refused && token != null) tokens.replacementFor(token) else null
+        val replacement = if (repeats && refused && token != null) tokens.replacementFor(token) else null
         return replacement?.let { delegate.unary(request, headers.withToken(it), methodSpec) } ?: first
     }
 

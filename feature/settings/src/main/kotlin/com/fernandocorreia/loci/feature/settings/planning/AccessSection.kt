@@ -13,13 +13,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import com.fernandocorreia.loci.core.designsystem.component.FormMessage
 import com.fernandocorreia.loci.core.designsystem.component.GroupTitle
 import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
 import com.fernandocorreia.loci.core.designsystem.component.LociChoiceRow
 import com.fernandocorreia.loci.core.designsystem.component.LociGroup
 import com.fernandocorreia.loci.core.designsystem.component.LociTextArea
-import com.fernandocorreia.loci.core.designsystem.component.MessageBanner
+import com.fernandocorreia.loci.core.designsystem.text.Message
+import com.fernandocorreia.loci.core.designsystem.text.UiText
 import com.fernandocorreia.loci.core.designsystem.theme.LociTheme
 import com.fernandocorreia.loci.core.domain.planning.AccessDraft
 import com.fernandocorreia.loci.core.domain.planning.AccessNeed
@@ -166,7 +168,8 @@ private fun OwnWords(notes: TextFieldState, isOpen: Boolean) {
 private fun Deletion(isDeleted: Boolean, onDelete: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(LociTheme.spacing.md)) {
         if (isDeleted) {
-            MessageBanner(stringResource(R.string.access_deleted), isError = false)
+            // It comes into view: the consent is back above, and pushes everything down.
+            FormMessage(Message(UiText.Resource(R.string.access_deleted), isError = false))
         } else {
             LociButton(stringResource(R.string.access_delete), onDelete, style = LociButtonStyle.Danger)
         }

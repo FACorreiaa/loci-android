@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
@@ -166,7 +167,7 @@ class PlanningScreensTest {
         harness.capture("travel_profile_needs_light")
         compose.onNodeWithText("Delete my accessibility info").tap()
         assertTrue(draft.access.isDeleted)
-        compose.onNodeWithText("Your accessibility needs will be deleted when you save.").performScrollTo()
+        compose.onNodeWithText("Your accessibility needs will be deleted when you save.").assertIsDisplayed()
         harness.dark = true
         harness.fontScale = 2f
         compose.onNodeWithText("Your accessibility needs will be deleted when you save.").performScrollTo()
@@ -207,6 +208,13 @@ class PlanningScreensTest {
     fun tagsTablet() {
         harness.show { Labels(LabelKind.Tag, LabelsState(listOf(SLOW, VEGAN))) }
         harness.capture("tags_tablet")
+    }
+
+    @Test
+    @Config(qualifiers = "w840dp-h900dp-xhdpi")
+    fun interestsTablet() {
+        harness.show { Labels(LabelKind.Interest, LabelsState(listOf(JAZZ, MUSEUMS))) }
+        harness.capture("interests_tablet")
     }
 
     @Test

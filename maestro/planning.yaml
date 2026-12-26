@@ -125,6 +125,21 @@ appId: com.fernandocorreia.loci.minified
 - tapOn: "Profile name"
 - inputText: "Weekend walks"
 - hideKeyboard
+- tapOn: "Default profile"
+# The server links no interest of one's own, and then saves nothing. The page says why.
+- scrollUntilVisible:
+    element: "Azulejos"
+    visibilityPercentage: 100
+- tapOn: "Azulejos"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Nothing was saved.*"
+    timeout: 30000
+- takeScreenshot: 24-interest-refused
+- scrollUntilVisible:
+    element: "Azulejos"
+    visibilityPercentage: 100
+- tapOn: "Azulejos"
 - scrollUntilVisible:
     element: "Coffee"
     visibilityPercentage: 100
@@ -155,7 +170,26 @@ appId: com.fernandocorreia.loci.minified
     visible: "New profile"
     timeout: 30000
 
-# Made the default, after which the first one can go.
+# It was created as the default. The first one takes that back in its form, then loses it from the list and can go.
+- extendedWaitUntil:
+    visible: "Options for Default"
+    timeout: 30000
+# The other "Default" is the mark on the row above.
+- tapOn:
+    text: "Default"
+    index: 1
+- extendedWaitUntil:
+    visible: "Default profile"
+    timeout: 30000
+- assertNotVisible:
+    checked: true
+    containsChild: "Default profile"
+- tapOn: "Default profile"
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Options for Weekend walks"
+    timeout: 30000
+- takeScreenshot: 26-default-by-form
 - tapOn: "Options for Weekend walks"
 - tapOn: "Make default"
 - extendedWaitUntil:

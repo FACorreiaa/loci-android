@@ -30,7 +30,7 @@ git -C ../loci-ios log --oneline 8584b9a8..origin/main -- loci/loci/Features
 | Settings: `AccountDataView` | Export; delete the account | `settings` | done |
 | Settings: `TravelProfilesView`, `TravelProfileEditor`, `AccessibilityNeedsSection` | Travel profiles, with six parts and access needs behind consent | `settings`, `core:domain` | done |
 | Settings: `TagsSettingsView` | Interests; tags | `settings` | done |
-| Settings: `PersonalizationSettingsView`, `MemoryView`, `StandingTasksView` | Taste and privacy; what Lugarly remembers; standing tasks | `settings` | todo (1C.3b) |
+| Settings: `PersonalizationSettingsView`, `MemoryView`, `StandingTasksView` | Taste and privacy; what Lugarly remembers; standing tasks | `settings` | done |
 | Settings: `ConnectionsView` | Assistant keys; model key; Telegram; outbound servers | `settings` | todo (1C.4) |
 | Settings: `ServerNotificationSettingsSection`, `NewsTickerToggle` | The account's switches; private account; news strip | `settings` | todo (1C.4) |
 | Settings: `TripCalendarFeedSection`, with `CalendarConnectionsView` | Google and Calendly; the trips feed | `settings` | todo (Wave 3) |
@@ -82,6 +82,20 @@ Where travel profiles, interests and tags differ from iOS on purpose:
 - The form of a tag that exists does not ask for a description, because the server ignores it.
 - Errors are sentences of ours. These services answer with the database's own words, and iOS shows them.
 - A name that is already in the list is not sent.
+
+Where taste, memory and standing tasks differ from iOS on purpose:
+
+- Switches are saved one after the other, and also when the page closes. On iOS two quick flips travel together, and the older one can land last.
+- After a failed save the switches show what the server has, which may be the new choice when only the answer was lost.
+- A trait says whether it is something liked or avoided. iOS shows a number, and on the memory page nothing.
+- With personalisation off, the memory page also says that nothing kept is used, as on the web.
+- Forgetting a whole trait asks first, as on the web, because the actions behind it go too.
+- An action says what was done and when, not only the place.
+- A trait shows five actions and a line for the rest.
+- "Forget" and "Stop" are buttons on the row, not swipes.
+- A list that could not load says so. iOS shows "No standing tasks".
+- The next run is a date and a time. iOS says "in 14 hours", which gets old while the page is open.
+- Nothing is pulled down to refresh: these pages load each time they open.
 
 The second suite of `AccessibilityProfileTests`, access in search results, comes with Wave 2.
 

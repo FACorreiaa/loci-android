@@ -202,9 +202,9 @@ Two pull requests: **1C.3a** profiles, interests, tags. **1C.3b** taste and priv
 
 ## Tasks for 1C.3b
 
-- [ ] **Data** (`:core:data`): `TasteRepository` and `MemoryRepository` in `learning/`, `StandingTaskRepository` in `tasks/`.
-- [ ] **Shared piece:** `LociConfirmDialog`.
-- [ ] **View models** (`:feature:settings`, `personal/`): `TasteViewModel`, `MemoryViewModel`, `StandingTasksViewModel`.
-- [ ] **Screens and routes,** with screenshots.
-- [ ] **End to end:** `maestro/personal.yaml`, before `security`. No provider key and no places there, so `maestro/seed.sql` puts in what the server would have learned.
-- [ ] **Ledger.**
+- [x] **Data** (`:core:data`): `TasteRepository` and `MemoryRepository` in `learning/`, `StandingTaskRepository` in `tasks/`.
+- [x] **Shared piece:** `LociConfirmDialog`.
+- [x] **View models** (`:feature:settings`, `personal/`): `TasteViewModel`, `MemoryViewModel`, `StandingTasksViewModel`.
+- [x] **Screens and routes,** with screenshots.
+- [x] **End to end:** `maestro/personal.yaml`, before `security`. No provider key and no places there, so `maestro/seed.sql` puts in what the server would have learned.
+- [x] **Ledger.**

@@ -167,3 +167,44 @@ Two pull requests: **1C.3a** profiles, interests, tags. **1C.3b** taste and priv
 - [x] **Screens and routes:** Travel profiles, the profile form, Interests, Tags, with view model tests and screenshots.
 - [x] **End to end:** `maestro/planning.yaml`, before `security`.
 - [x] **Ledger.**
+
+# 1C.3b: Taste and privacy, what Lugarly remembers, standing tasks
+
+**Read on the server (`70c00d2`), and what the app does about it:**
+
+- **`UpdatePersonalizationSettings` writes both switches every time,** so two saves on their way at once can land in the wrong order. One goes at a time; a switch flipped meanwhile is sent after it.
+- **With personalisation off nothing is recorded and nothing learned before is used,** but it is kept. The page says all three. iOS says only the first, the web only the other two.
+- **A trait needs two actions.** Forgetting one of two makes the whole trait go, so the list is read again after every change and never edited on the phone.
+- **Forgetting a trait deletes the actions behind it,** or the next count would bring it back. It asks first, as on the web.
+- **A trait can be left without actions:** the server counts again only while a place it knows remains. It says so, and can still be forgotten.
+- **A score below zero is something avoided.** iOS shows the number alone, and on the memory page not even that.
+- **Taste answers with the database's own words; memory with a programmer's.** All three pages show our sentences.
+- **A standing task that is due is started within minutes,** so a next run in the past is not shown as a time.
+
+**Decided:**
+
+- A failed save reads the switches again: a call that got no answer may have worked. If that fails too, they go back to the last ones the server confirmed.
+- Saving a switch, resetting and forgetting finish when the page closes. A privacy switch that looks off and never reached the server is the worst that can happen here.
+- "Forget" and "Stop" are buttons on the row, not swipes. Only what removes many things at once asks first: the reset, and a whole trait.
+- A trait shows five actions and a button for the rest: there can be hundreds.
+- The next run is a date and a time, in the phone's zone. iOS says "in 14 hours", which is wrong once the page has been open for a while.
+- `StandingTaskRepository` is in `tasks/`: Wave 2 adds proposing and creating, for the chat.
+
+**Tests to port:** `StandingTasksStoreTests`. iOS has none for taste or memory. The other suites of `StandingRequestTests` belong to the chat (Wave 2).
+
+## Review focus for 1C.3b
+
+1. Both switches flipped quickly, back and forth, or the page closed meanwhile: the server ends with what the page showed last.
+2. A save that fails or gets no answer: the switches show what the server has.
+3. A trait that vanishes, comes back or has no actions left: no crash, no row that cannot be removed.
+4. A list that loaded once and fails the next time: it stays, and the page says so. One that never loaded is not shown as empty.
+5. Something already gone on the server: it goes from the list, without an error.
+
+## Tasks for 1C.3b
+
+- [ ] **Data** (`:core:data`): `TasteRepository` and `MemoryRepository` in `learning/`, `StandingTaskRepository` in `tasks/`.
+- [ ] **Shared piece:** `LociConfirmDialog`.
+- [ ] **View models** (`:feature:settings`, `personal/`): `TasteViewModel`, `MemoryViewModel`, `StandingTasksViewModel`.
+- [ ] **Screens and routes,** with screenshots.
+- [ ] **End to end:** `maestro/personal.yaml`, before `security`. No provider key and no places there, so `maestro/seed.sql` puts in what the server would have learned.
+- [ ] **Ledger.**

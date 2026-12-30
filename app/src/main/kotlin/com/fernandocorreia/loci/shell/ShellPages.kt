@@ -20,6 +20,9 @@ import com.fernandocorreia.loci.feature.settings.SecurityFormScreen
 import com.fernandocorreia.loci.feature.settings.SecurityScreen
 import com.fernandocorreia.loci.feature.settings.SettingsPage
 import com.fernandocorreia.loci.feature.settings.SettingsScreen
+import com.fernandocorreia.loci.feature.settings.personal.MemoryScreen
+import com.fernandocorreia.loci.feature.settings.personal.StandingTasksScreen
+import com.fernandocorreia.loci.feature.settings.personal.TasteScreen
 import com.fernandocorreia.loci.feature.settings.planning.InterestsScreen
 import com.fernandocorreia.loci.feature.settings.planning.TagsScreen
 import com.fernandocorreia.loci.feature.settings.planning.TravelProfileScreen
@@ -45,6 +48,9 @@ internal fun ShellPage(route: Route, state: ShellState, hub: @Composable () -> U
                     TravelProfilesScreen(onOpen = { state.push(route, Route.TravelProfile(it)) }, onBack = onBack)
                 SettingsPage.Interests -> InterestsScreen(onBack)
                 SettingsPage.Tags -> TagsScreen(onBack)
+                SettingsPage.Taste -> TasteScreen(onBack)
+                SettingsPage.Memory -> MemoryScreen(onBack)
+                SettingsPage.StandingTasks -> StandingTasksScreen(onBack)
                 else -> ComingSoon(route.page.title, onBack)
             }
         is Route.Security -> SecurityFormScreen(route.form, onBack)

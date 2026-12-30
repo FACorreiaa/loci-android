@@ -1,0 +1,123 @@
+# Signed in, after seed.sql: what was learned and a standing task are shown, and go one by one.
+appId: com.fernandocorreia.loci.minified
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Profile"
+    timeout: 30000
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element: "Settings"
+    visibilityPercentage: 100
+- tapOn: "Settings"
+
+# Both switches, and away before the answers: they are saved all the same.
+- scrollUntilVisible:
+    element: "Taste and privacy"
+    visibilityPercentage: 100
+- tapOn: "Taste and privacy"
+- extendedWaitUntil:
+    visible: "Personalise my results"
+    timeout: 30000
+- assertVisible:
+    checked: true
+    containsChild: "Personalise my results"
+- scrollUntilVisible:
+    element: ".*You tend to avoid this.*"
+    visibilityPercentage: 100
+- takeScreenshot: 29-taste
+- scrollUntilVisible:
+    element: "Personalise my results"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Contribute anonymously to city trends"
+- tapOn: "Personalise my results"
+- tapOn: "Back"
+
+# Memory hears from the server that learning is off.
+- scrollUntilVisible:
+    element: "What Lugarly remembers"
+    visibilityPercentage: 100
+- tapOn: "What Lugarly remembers"
+- extendedWaitUntil:
+    visible: "Personalisation is off.*"
+    timeout: 30000
+- takeScreenshot: 30-memory
+# One action goes, the trait and the other action stay.
+- scrollUntilVisible:
+    element: ".*Saved ·.*"
+    visibilityPercentage: 100
+- tapOn:
+    text: "Forget A place"
+    index: 0
+- extendedWaitUntil:
+    notVisible: ".*Saved ·.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*Visited ·.*"
+    visibilityPercentage: 100
+# The trait goes with the rest, after a question.
+- scrollUntilVisible:
+    element: "Forget Museum"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Forget Museum"
+- extendedWaitUntil:
+    visible: "Cancel"
+    timeout: 10000
+- takeScreenshot: 31-forget
+- tapOn: "Forget"
+- extendedWaitUntil:
+    notVisible: "Forget Museum"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Forget Nightclub"
+    visibilityPercentage: 100
+- takeScreenshot: 32-forgotten
+- tapOn: "Back"
+
+# The switches are on the server, and a reset leaves nothing.
+- scrollUntilVisible:
+    element: "Taste and privacy"
+    direction: UP
+    visibilityPercentage: 100
+- tapOn: "Taste and privacy"
+- extendedWaitUntil:
+    visible: "Personalise my results"
+    timeout: 30000
+- assertNotVisible:
+    checked: true
+    containsChild: "Personalise my results"
+- assertVisible:
+    checked: true
+    containsChild: "Contribute anonymously to city trends"
+- scrollUntilVisible:
+    element: "Reset taste profile"
+    visibilityPercentage: 100
+- assertNotVisible: "Museum.*"
+- tapOn: "Reset taste profile"
+- extendedWaitUntil:
+    visible: "Cancel"
+    timeout: 10000
+- tapOn: "Reset"
+- extendedWaitUntil:
+    visible: "Nothing yet.*"
+    timeout: 30000
+- takeScreenshot: 33-reset
+- tapOn: "Back"
+
+# A standing task stops, and the server has none left.
+- scrollUntilVisible:
+    element: "Standing tasks"
+    visibilityPercentage: 100
+- tapOn: "Standing tasks"
+- extendedWaitUntil:
+    visible: "Stop Rain in Lisbon"
+    timeout: 30000
+- takeScreenshot: 34-standing-tasks
+- tapOn: "Stop Rain in Lisbon"
+- extendedWaitUntil:
+    visible: "No standing tasks"
+    timeout: 30000
+- takeScreenshot: 35-stopped

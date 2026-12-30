@@ -98,7 +98,6 @@
     <string name="region_load_failed">Could not load your settings.</string>
     <string name="region_save_failed">Could not save.</string>
 
-    <string name="cancel">Cancel</string>
     <string name="done">Done</string>
     <string name="copied">Copied</string>
 
@@ -324,4 +323,60 @@
     <string name="tag_save_failed">Could not save the tag.</string>
     <string name="tag_create_failed">Could not create the tag.</string>
     <string name="tag_delete_failed">Could not delete the tag.</string>
+    <!-- Taste and privacy, what Lugarly remembers -->
+    <string name="taste_load_failed">Could not load your settings.</string>
+    <string name="taste_save_failed">Could not save.</string>
+    <string name="taste_on">Personalise my results</string>
+    <string name="taste_contribute">Contribute anonymously to city trends</string>
+    <string name="taste_hint">Lugarly learns from what you save and skip. Turn this off and results stop adapting to you.</string>
+    <string name="taste_learned">What Lugarly has learned</string>
+    <string name="taste_nothing">Nothing yet. Save or skip a few places and this fills in.</string>
+    <string name="taste_likes">You tend to like this</string>
+    <string name="taste_avoids">You tend to avoid this</string>
+    <string name="taste_mixed">You go both ways on this</string>
+    <string name="taste_score" translatable="false">%1$.2f</string>
+    <plurals name="taste_based_on">
+        <item quantity="one">Based on %1$d signal</item>
+        <item quantity="other">Based on %1$d signals</item>
+    </plurals>
+    <string name="taste_reset">Reset taste profile</string>
+    <string name="taste_reset_title">Forget everything Lugarly has learned about your taste?</string>
+    <string name="taste_reset_hint">This can\'t be undone.</string>
+    <string name="taste_reset_confirm">Reset</string>
+    <string name="taste_reset_failed">Could not reset.</string>
+    <string name="memory_load_failed">Could not load your memory.</string>
+    <string name="memory_forget_failed">Could not forget that.</string>
+    <string name="memory_off">Personalisation is off, so nothing new is being learned and none of this is used. It stays here so you can read and delete it.</string>
+    <string name="memory_empty">Lugarly doesn\'t remember anything about you yet.</string>
+    <string name="memory_empty_hint">Save or skip a few places and this fills in.</string>
+    <string name="memory_empty_off">Personalisation is off, so nothing new is being learned.</string>
+    <plurals name="memory_signals">
+        <item quantity="one">from %1$d signal</item>
+        <item quantity="other">from %1$d signals</item>
+    </plurals>
+    <string name="memory_no_actions">The actions behind this are no longer on record.</string>
+    <string name="memory_show_all">Show all %1$d</string>
+    <string name="memory_place_unknown">A place</string>
+    <string name="memory_forget">Forget</string>
+    <string name="memory_forget_spoken">Forget %1$s</string>
+    <string name="memory_forget_title">Forget \"%1$s\"?</string>
+    <string name="memory_forget_hint">What you did that taught Lugarly this is forgotten too. This can\'t be undone.</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_favorited">Favourited</string>
+    <string name="action_visited">Visited</string>
+    <string name="action_skipped">Skipped</string>
+    <string name="action_reordered">Moved in a plan</string>
+    <string name="action_exported">Exported</string>
+
+    <!-- Standing tasks -->
+    <string name="tasks_load_failed">Could not load your standing tasks.</string>
+    <string name="tasks_empty">No standing tasks</string>
+    <string name="tasks_empty_hint">In a conversation, ask Lugarly something like “every morning at 8, tell me if it\'ll rain in Lisbon”.</string>
+    <string name="tasks_limit">Up to 10 at a time.</string>
+    <string name="task_stop">Stop</string>
+    <string name="task_stop_spoken">Stop %1$s</string>
+    <string name="task_stop_failed">Could not stop that one.</string>
+    <string name="task_next_run">Next run %1$s</string>
+    <string name="task_due">Runs in a moment</string>
+    <string name="task_paused">Paused</string>
 </resources>

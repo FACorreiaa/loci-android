@@ -32,6 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fernandocorreia.loci.core.data.account.TwoFactorSetup
 import com.fernandocorreia.loci.core.data.account.TwoFactorStatus
+import com.fernandocorreia.loci.core.designsystem.R as DesignR
 import com.fernandocorreia.loci.core.designsystem.component.FormMessage
 import com.fernandocorreia.loci.core.designsystem.component.LociButton
 import com.fernandocorreia.loci.core.designsystem.component.LociButtonStyle
@@ -184,7 +185,7 @@ private fun Setup(setup: TwoFactorSetup, isBusy: Boolean, code: TextFieldState, 
             isLoading = isBusy,
             enabled = code.isLongEnough(),
         )
-        TextButton(actions.onCancel) { Text(stringResource(R.string.cancel)) }
+        TextButton(actions.onCancel) { Text(stringResource(DesignR.string.cancel)) }
     }
 }
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs every flow against the app already installed on one emulator, with an account made on the way.
+# Runs every flow against the app already installed on one emulator, with an account made on the way. The server's own
+# database has to be at DATABASE_URL: seed.sql puts in what only a server with places and a model would have.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,6 +22,9 @@ adb shell am start -W -n "$app/com.fernandocorreia.loci.MainActivity" \
 flow web-link
 
 flow planning
+
+psql -q "${DATABASE_URL:-postgres://postgres:postgres@localhost:5432/loci}" -f maestro/seed.sql
+flow personal
 
 # Last: it deletes the account.
 flow security

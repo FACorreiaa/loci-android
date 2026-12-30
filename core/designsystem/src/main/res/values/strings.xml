@@ -5,6 +5,7 @@
     <string name="password_show">Show password</string>
     <string name="password_hide">Hide password</string>
     <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
     <string name="try_again">Try again</string>
     <string name="chosen">Chosen</string>
     <string name="less">Less: %1$s</string>

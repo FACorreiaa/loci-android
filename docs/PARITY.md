@@ -10,6 +10,15 @@ When a wave starts, its rows are split into one row per screen with both source 
 git -C ../loci-ios log --oneline 8584b9a8..origin/main -- loci/loci/Features
 ```
 
+## Paused on 2026-12-30
+
+Work stopped here on purpose, after 1C.3b (pull request #7). 15 of 61 rows are done: the way in, the Profile hub and most of Settings. Start again in this order:
+
+1. **Finish checking 1C.3b.** CI passed. The end-to-end run was stopped halfway: on Android 16 the switches and forgetting worked against the real server code, and "Reset taste profile" and stopping a standing task never ran. Push to a branch `e2e/personal` to run all of `maestro/personal.yaml` on Android 9 and 16.
+2. **Review 1C.3b with fresh eyes.** The review was stopped before it reported. Its questions are under "Review focus for 1C.3b" in `docs/superpowers/plans/2026-12-25-wave-1c-settings.md`.
+3. **Build 1C.4:** assistant and agents, the account's notification switches, private account, news strip.
+4. Then first run (1D), push (1E), Google and Apple sign-in (1F), links that open the app by themselves (1G), and Wave 2.
+
 ## Wave 1: Way in
 
 | iOS folder | Capabilities | Android module | Status |

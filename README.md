@@ -6,7 +6,7 @@ Native Kotlin and Jetpack Compose, one to one with the iOS app (`loci-ios`), on 
 - What is done: [docs/PARITY.md](docs/PARITY.md)
 - Spike results: [docs/spikes](docs/spikes)
 
-**State:** Wave 1. Signing in with email works, and so do the five tabs and every `loci://` link. Most pages behind them still say "Coming in the next update." The map, walk, Google/Apple sign-in and visit spikes are not done.
+**State:** paused on 2026-12-30 in Wave 1; [docs/PARITY.md](docs/PARITY.md) says where to start again. Signing in with email works, and so do the five tabs, every `loci://` link, the Profile hub and most of Settings. The other pages still say "Coming in the next update." The map, walk, Google/Apple sign-in and visit spikes are not done.
 
 ## Build
 
